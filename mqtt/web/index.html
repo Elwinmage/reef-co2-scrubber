@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scrubber</title>
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--ink:#17242b;--mute:#5d6f78;--line:#d9e0e3;--acc:#0b7285;--accink:#fff;--ok:#2b8a3e;--bad:#c92a2a;--warn:#b35c00;--fresh:#f1efe9;--spent:#7d5ba6;--water:#4dabf7}
+@media (prefers-color-scheme:dark){:root{--bg:#10181c;--card:#18242a;--ink:#e4ecef;--mute:#9db0b9;--line:#2b3b43;--acc:#3bc9db;--accink:#06262c;--ok:#69db7c;--bad:#ff8787;--warn:#ffa94d;--fresh:#dcd9d0;--spent:#9775c9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px 0;max-width:860px;margin:auto}
+h1{font-size:1.15rem;margin:0;flex:1}
+h2{font-size:1rem;margin:0 0 10px}
+nav{display:flex;gap:4px;max-width:860px;margin:10px auto 0;padding:0 12px;overflow-x:auto}
+nav button{background:none;color:var(--mute);border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 12px;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{max-width:860px;margin:auto;padding:12px 12px 60px;display:grid;gap:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+[hidden]{display:none!important}
+button,.file{font:inherit;min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.h:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mute{color:var(--mute);font-size:.9rem}
+.over{display:grid;grid-template-columns:120px 1fr;gap:20px}
+.num{font-size:2.6rem;font-weight:700;line-height:1}
+.tube{width:96px;height:250px;border:2px solid var(--mute);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;background:var(--fresh)}
+.tube i{flex:1;display:block}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0 0}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:600;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+#alerts{display:grid;gap:8px}
+#alerts div{border-left:5px solid var(--bad);background:var(--card);border-radius:8px;padding:10px 14px;font-weight:600}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.frame{position:relative;max-width:520px;margin:0 auto 12px;touch-action:none;user-select:none;background:#000;border-radius:8px;overflow:hidden}
+.frame canvas{display:block;width:100%}
+#roi{position:absolute;border:3px solid #ffd43b;box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move}
+.h{position:absolute;width:34px;height:34px;background:#ffd43b;border-radius:50%;border:3px solid #17242b;transform:translate(-50%,-50%)}
+label{display:grid;gap:4px;margin:0 0 12px}
+label.c{grid-template-columns:auto 1fr;align-items:center;gap:10px}
+input,select{font:inherit;min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;width:100%}
+input[type=checkbox]{width:22px;min-height:22px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;max-width:92vw}
+.t{display:grid;gap:12px;min-width:0}
+</style>
+</head>
+<body>
+<header><h1 id="name">Scrubber</h1><span id="link" class="tag"></span></header>
+<nav role="tablist" id="tabs"></nav>
+<main>
+<div id="alerts" role="status"></div>
+
+<div data-tab="state" class="t">
+<section><div class="over">
+<div><div class="tube" id="tube" role="img"></div></div>
+<div><div class="mute" data-i="usage"></div><div class="num" id="usage">–</div><div id="status" class="mute"></div>
+<dl><dt data-i="daysleft"></dt><dd id="days"></dd><dt data-i="running"></dt><dd id="hours"></dd>
+<dt data-i="flow"></dt><dd id="flow"></dd><dt data-i="trap"></dt><dd id="trap"></dd></dl></div></div>
+<div class="row" style="margin-top:16px"><button class="main" data-act="measure" data-i="measure"></button><span class="mute" id="age"></span></div></section>
+<section><h2 data-i="lastphoto"></h2><canvas class="photo" id="photo" style="width:100%;border-radius:8px"></canvas><p class="mute" id="nophoto" data-i="nophoto"></p></section>
+</div>
+
+<div data-tab="cal" class="t" hidden>
+<ol class="steps">
+<li><section><h2 data-i="s1"></h2><p class="mute" data-i="s1h"></p>
+<div class="frame" id="frame"><canvas id="cal"></canvas><div id="roi" tabindex="0"><span class="h" data-h="00" style="left:0;top:0"></span><span class="h" data-h="11" style="left:100%;top:100%"></span></div></div>
+<div class="row"><button data-act="photo" data-i="newphoto"></button><button id="rot" data-i="turn"></button><button class="main" id="saveroi" data-i="savearea"></button></div></section></li>
+<li><section><h2 data-i="s2"></h2><p class="mute" data-i="s2h"></p><div class="row"><button class="main" data-act="auto_exposure" data-i="autoexp"></button><span class="mute" id="exp"></span></div></section></li>
+<li><section><h2 data-i="s3"></h2><label><span data-i="indicator"></span><select id="indicator"><option value="0" data-i="violet"></option><option value="1" data-i="pink"></option></select></label>
+<p class="mute" data-i="s3h"></p><div class="row"><button class="main" data-act="refill" data-ask="askrefill" data-i="refill"></button><span id="hasfresh"></span></div></section></li>
+<li><section><h2 data-i="s4"></h2><p class="mute" data-i="s4h"></p><div class="row"><button data-act="learn_used" data-ask="askused" data-i="learnused"></button><span id="hasused"></span></div>
+<p style="margin:14px 0 0"><button data-act="forget" data-ask="askforget" data-i="forget"></button></p></section></li>
+</ol></div>
+
+<div data-tab="air" class="t" hidden>
+<section><h2 data-i="zero"></h2><p class="mute" data-i="zeroh"></p><div class="row"><button class="main" data-act="zero_flow" data-i="zerob"></button><span id="pa" class="mute"></span></div></section>
+<section><h2 data-i="ref"></h2><p class="mute" data-i="refh"></p><div class="row"><input id="refv" type="number" min="10" max="5000" inputmode="decimal" style="width:140px" aria-label="L/h"><span>L/h</span><button id="refb" data-i="apply"></button><span id="k" class="mute"></span></div></section>
+<section><h2 data-i="float"></h2><p class="mute" data-i="floath"></p><p><span id="contact" class="tag"></span></p><label class="c"><input type="checkbox" data-s="contact_inverted"><span data-i="invert"></span></label><button data-save data-i="save"></button></section>
+</div>
+
+<form data-tab="set" class="t" hidden id="form" autocomplete="off">
+<section><h2>Wi-Fi</h2><label><span data-i="network"></span><input data-s="wifi_ssid" list="nets" maxlength="32"><datalist id="nets"></datalist></label>
+<label><span data-i="password"></span><input data-s="wifi_pass" type="password" maxlength="63" autocomplete="new-password"></label><button type="button" id="scan" data-i="scan"></button></section>
+<section><h2>MQTT / Home Assistant</h2><label class="c"><input type="checkbox" data-s="mqtt_on"><span data-i="mqtton"></span></label>
+<div class="two"><label><span data-i="broker"></span><input data-s="mqtt_host" maxlength="128" placeholder="192.168.0.10"></label><label>Port<input data-s="mqtt_port" type="number" min="1" max="65535"></label>
+<label><span data-i="user"></span><input data-s="mqtt_user" maxlength="64"></label><label><span data-i="password"></span><input data-s="mqtt_pass" type="password" maxlength="128" autocomplete="new-password"></label></div>
+<p class="mute" id="mqtt"></p></section>
+<section><h2 data-i="measures"></h2><div class="two"><label><span data-i="devname"></span><input data-s="name" maxlength="32"></label>
+<label><span data-i="interval"></span><input data-s="interval_min" type="number" min="5" max="1440"></label>
+<label><span data-i="replaceat"></span><input data-s="replace_at" type="number" min="10" max="100"></label>
+<label><span data-i="flowmin"></span><input data-s="flow_min" type="number" min="0" max="5000"></label>
+<label><span data-i="exposure"></span><input data-s="exposure" type="number" min="1" max="1200"></label>
+<label><span data-i="webpass"></span><input data-s="web_pass" type="password" maxlength="63" autocomplete="new-password"></label></div>
+<label class="c"><input type="checkbox" data-s="led_inverted"><span data-i="ledinv"></span></label>
+<div class="row"><button type="button" id="light" data-i="lighttest"></button></div></section>
+<button class="main" data-save data-i="save"></button>
+<section><h2 data-i="update"></h2><p class="mute" id="ver"></p><div class="row"><input type="file" id="fw" accept=".bin" style="width:auto;max-width:100%;min-width:0;flex:1 1 200px"><button type="button" id="up" data-i="install"></button><button type="button" id="restart" data-i="restart"></button></div></section>
+</form>
+</main>
+<div id="toast" role="alert" hidden></div>
+<script>
+const T={en:{
+state:"Status",cal:"Calibration",air:"Air and water",set:"Settings",usage:"Soda lime used",daysleft:"Estimated time left",running:"Running time",flow:"Air flow",trap:"Water trap",
+measure:"Measure now",lastphoto:"Last photo",nophoto:"No photo yet.",s1:"1. Frame the soda lime",s1h:"Put the yellow frame on the product only: inside the tube edges, below the top foam, above the collar. The bottom of the tube must be at the bottom.",
+newphoto:"Take a photo",turn:"Rotate",savearea:"Save the area",s2:"2. Set the exposure",s2h:"With fresh soda lime and the room as it usually is. Do it again only if the lighting changes: step 3 must follow.",autoexp:"Adjust automatically",
+s3:"3. Fresh soda lime",indicator:"Colour change of your product",violet:"White, turns violet",pink:"Pink, turns white",s3h:"Press at each refill. The fresh colour is learnt and the counter goes back to 0 %.",refill:"I have just refilled",
+s4:"4. Exhausted soda lime (recommended)",s4h:"Once, when the whole column has turned. Until then a typical colour is used, so the percentage is approximate.",learnused:"The column is fully exhausted",forget:"Forget the colours",
+askrefill:"Is the tube filled with fresh soda lime? The counter goes back to 0 %.",askused:"Has the whole column changed colour?",askforget:"Forget the learnt colours and the counter?",
+zero:"Zero of the air flow sensor",zeroh:"Stop the skimmer, wait 20 seconds, then press.",zerob:"Set the zero",ref:"Adjust to a known flow",refh:"The computed flow is theoretical. If you have a flow meter, enter its reading while the skimmer runs.",apply:"Apply",
+float:"Float switch",floath:"Lift the float by hand: the state below must change to \"up\".",invert:"Invert the contact",up:"Float up",down:"Float down",save:"Save",
+network:"Network",password:"Password",scan:"Search for networks",mqtton:"Send to Home Assistant",broker:"Broker address",user:"User",measures:"Measurement",devname:"Device name",interval:"Minutes between measures",replaceat:"Replacement alert (%)",
+flowmin:"Minimum air flow (L/h)",exposure:"Camera exposure (1-1200)",webpass:"Password of this page (user: admin)",ledinv:"Invert the LED output (relay board)",lighttest:"Switch the light",update:"Firmware",install:"Install the file",restart:"Restart",
+keep:"unchanged",saved:"Saved",done:"Done",busy:"Please wait…",learnt:"learnt",typical:"typical colour",missing:"not learnt",empty:"OK",full:"To be emptied",nosensor:"no sensor",days:"days",ago:"Measured {0} ago",min:"min",h:"h",
+al_trap:"Empty the water trap. If the outlet has closed, stop the skimmer first.",al_flow:"Air flow too low: check the hoses, the trap and the skimmer.",al_spent:"Replace the soda lime.",al_setup:"Choose your Wi-Fi network in Settings.",al_cal:"Calibration needed before the first percentage.",
+online:"online",offline:"offline",mq_off:"MQTT is off.",mq_on:"Connected to the broker.",mq_error:"Not connected: {0}",refused:"wrong user or password",unreachable:"broker unreachable",
+st_ok:"Measure OK",st_starting:"Starting",st_not_calibrated:"Not calibrated",st_too_dark:"Photo too dark: check the light",st_too_bright:"Photo burnt out: lower the exposure",st_bad_area:"Bad area",st_no_camera:"Camera not found",st_bad_photo:"Unreadable photo",st_no_memory:"Not enough memory",
+e_same_colour:"The colour is too close to fresh soda lime",e_no_flow_sensor:"Air flow sensor not found",e_air_moving:"The air is still moving: stop the skimmer",e_no_air:"No air flow",e_out_of_range:"Value out of range",e_mqtt_host:"The broker address is missing",e_too_long:"Text too long",e_empty:"A field is empty",e_update_failed:"Invalid firmware file",e_net:"No answer from the device",
+restarting:"Restarting, reload in 20 seconds",choose:"Choose a .bin file first"},
+fr:{
+state:"État",cal:"Étalonnage",air:"Air et eau",set:"Réglages",usage:"Chaux sodée usée",daysleft:"Durée restante estimée",running:"Durée de marche",flow:"Débit d'air",trap:"Piège à eau",
+measure:"Mesurer maintenant",lastphoto:"Dernière photo",nophoto:"Pas encore de photo.",s1:"1. Cadrer la chaux",s1h:"Place le cadre jaune sur la chaux uniquement : à l'intérieur des bords du tube, sous la mousse du haut, au-dessus du collier. Le bas du tube doit être en bas.",
+newphoto:"Prendre une photo",turn:"Tourner",savearea:"Enregistrer la zone",s2:"2. Régler l'exposition",s2h:"Avec de la chaux neuve et la pièce éclairée comme d'habitude. À refaire seulement si l'éclairage change : l'étape 3 doit suivre.",autoexp:"Régler automatiquement",
+s3:"3. Chaux neuve",indicator:"Changement de couleur de ta chaux",violet:"Blanche, devient violette",pink:"Rose, devient blanche",s3h:"À presser à chaque remplissage. La couleur neuve est apprise et le compteur repart à 0 %.",refill:"Je viens de remplir",
+s4:"4. Chaux usée (conseillé)",s4h:"Une seule fois, quand toute la colonne a changé de couleur. D'ici là, une couleur type est utilisée : le pourcentage est approximatif.",learnused:"Toute la colonne est usée",forget:"Oublier les couleurs",
+askrefill:"Le tube est rempli de chaux neuve ? Le compteur repart à 0 %.",askused:"Toute la colonne a changé de couleur ?",askforget:"Oublier les couleurs apprises et le compteur ?",
+zero:"Zéro du capteur de débit",zeroh:"Arrête l'écumeur, attends 20 secondes, puis presse.",zerob:"Faire le zéro",ref:"Ajuster sur un débit connu",refh:"Le débit calculé est théorique. Si tu as un débitmètre, saisis sa valeur pendant que l'écumeur tourne.",apply:"Appliquer",
+float:"Interrupteur à flotteur",floath:"Soulève le flotteur à la main : l'état ci-dessous doit passer à « haut ».",invert:"Inverser le contact",up:"Flotteur haut",down:"Flotteur bas",save:"Enregistrer",
+network:"Réseau",password:"Mot de passe",scan:"Chercher les réseaux",mqtton:"Envoyer à Home Assistant",broker:"Adresse du broker",user:"Utilisateur",measures:"Mesure",devname:"Nom de l'appareil",interval:"Minutes entre deux mesures",replaceat:"Alerte de remplacement (%)",
+flowmin:"Débit d'air minimum (L/h)",exposure:"Exposition de la caméra (1-1200)",webpass:"Mot de passe de cette page (utilisateur : admin)",ledinv:"Inverser la sortie LED (module relais)",lighttest:"Allumer / éteindre la lumière",update:"Firmware",install:"Installer le fichier",restart:"Redémarrer",
+keep:"inchangé",saved:"Enregistré",done:"Fait",busy:"Patiente…",learnt:"apprise",typical:"couleur type",missing:"non apprise",empty:"OK",full:"À vider",nosensor:"pas de capteur",days:"jours",ago:"Mesuré il y a {0}",min:"min",h:"h",
+al_trap:"Vide le piège à eau. Si la sortie s'est fermée, arrête d'abord l'écumeur.",al_flow:"Débit d'air trop faible : vérifie les tuyaux, le piège et l'écumeur.",al_spent:"Remplace la chaux sodée.",al_setup:"Choisis ton réseau Wi-Fi dans Réglages.",al_cal:"Étalonnage nécessaire avant le premier pourcentage.",
+online:"en ligne",offline:"hors ligne",mq_off:"MQTT est désactivé.",mq_on:"Connecté au broker.",mq_error:"Non connecté : {0}",refused:"utilisateur ou mot de passe refusé",unreachable:"broker injoignable",
+st_ok:"Mesure correcte",st_starting:"Démarrage",st_not_calibrated:"Non étalonné",st_too_dark:"Photo trop sombre : vérifie l'éclairage",st_too_bright:"Photo brûlée : baisse l'exposition",st_bad_area:"Zone incorrecte",st_no_camera:"Caméra introuvable",st_bad_photo:"Photo illisible",st_no_memory:"Mémoire insuffisante",
+e_same_colour:"La couleur est trop proche de la chaux neuve",e_no_flow_sensor:"Capteur de débit introuvable",e_air_moving:"L'air circule encore : arrête l'écumeur",e_no_air:"Pas de débit d'air",e_out_of_range:"Valeur hors limites",e_mqtt_host:"L'adresse du broker manque",e_too_long:"Texte trop long",e_empty:"Un champ est vide",e_update_failed:"Fichier de firmware invalide",e_net:"L'appareil ne répond pas",
+restarting:"Redémarrage, recharge dans 20 secondes",choose:"Choisis d'abord un fichier .bin"}};
+const lang=(navigator.language||"en").slice(0,2)in T?navigator.language.slice(0,2):"en",L=T[lang],$=i=>document.getElementById(i),$$=s=>[...document.querySelectorAll(s)];
+const t=(k,...a)=>(L[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]);
+document.documentElement.lang=lang;$$("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+let S={},C={},photoId=-1,img=null,roi=[.35,.1,.65,.9],rot=0,tab="state",toastT,busy=false;
+function toast(m){$("toast").textContent=m;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,4500)}
+const errText=e=>L["e_"+e]||L["st_"+e]||e;
+async function api(p,body){const o=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json","X-Scrubber":"1"},body:JSON.stringify(body)};
+ let r;try{r=await fetch("/api/"+p,o)}catch(e){throw Error("net")}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"net");return j}
+async function act(name,value){if(busy)return false;busy=true;$$("[data-act],#refb").forEach(b=>b.disabled=true);toast(t("busy"));
+ try{await api("action",{action:name,value});toast(t("done"));return true}catch(e){toast(errText(e.message));return false}
+ finally{busy=false;$$("[data-act],#refb").forEach(b=>b.disabled=false);await refresh()}}
+const n=(v,u,d=0)=>v==null?"–":v.toLocaleString(lang,{maximumFractionDigits:d})+(u?" "+u:"");
+function mix(k){const c=$("tube"),s=getComputedStyle(document.documentElement);const hex=v=>{v=s.getPropertyValue(v).trim();return[1,3,5].map(i=>parseInt(v.substr(i,2),16))};
+ let a=hex("--fresh"),b=hex("--spent");if(S.indicator==1){a=[226,150,165];b=[236,233,226]}return`rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*k))})`}
+function render(){
+ document.title=S.name;$("name").textContent=S.name;$("usage").textContent=n(S.usage,"%");$("status").textContent=t("st_"+S.status);
+ $("days").textContent=n(S.days_left,t("days"));$("hours").textContent=S.hours>=48?n(S.hours/24,t("days")):n(S.hours,t("h"));
+ $("flow").textContent=S.flow_sensor?n(S.flow,"L/h"):t("nosensor");$("trap").innerHTML="";const g=document.createElement("span");g.className="tag "+(S.trap_full?"bad":"ok");g.textContent=t(S.trap_full?"full":"empty");$("trap").append(g);
+ const rows=S.profile?[...S.profile].map(c=>+c/9):Array(32).fill(0);$("tube").replaceChildren(...rows.map(k=>{const i=document.createElement("i");i.style.background=mix(k);return i}));
+ $("tube").setAttribute("aria-label",t("usage")+" "+$("usage").textContent);
+ $("age").textContent=S.measured_s<0?"":t("ago",S.measured_s<5400?n(S.measured_s/60,t("min")):n(S.measured_s/3600,t("h")));
+ const al=[];if(S.setup&&!S.wifi)al.push("setup");if(S.trap_full)al.push("trap");if(S.flow_low)al.push("flow");if(S.spent)al.push("spent");if(!S.setup&&S.camera&&!S.has_fresh)al.push("cal");
+ $("alerts").replaceChildren(...al.map(k=>{const d=document.createElement("div");d.textContent=t("al_"+k);if(k=="cal"||k=="setup")d.style.borderColor="var(--acc)";return d}));
+ const flag=(id,ok,alt)=>{$(id).className="tag "+(ok?"ok":"warn");$(id).textContent=t(ok?"learnt":alt)};flag("hasfresh",S.has_fresh,"missing");flag("hasused",S.has_used,"typical");
+ if(document.activeElement!==$("indicator"))$("indicator").value=S.indicator;
+ $("pa").textContent=S.pressure==null?t("nosensor"):n(S.pressure,"Pa",1);$("k").textContent="k = "+n(S.flow_k,"",1);
+ $("contact").textContent=t(S.contact?"up":"down");$("contact").className="tag "+(S.contact?"warn":"ok");
+ $("mqtt").textContent=t("mq_"+S.mqtt,t(S.mqtt_error||"unreachable"));$("ver").textContent="v"+S.version+" · "+(S.ip||"");
+ $("link").textContent=t("online");$("link").className="tag ok"}
+async function refresh(){try{S=await api("state");render();if(S.photo_id!==photoId&&S.photo_id>0)await loadPhoto()}catch(e){$("link").textContent=t("offline");$("link").className="tag bad"}}
+async function loadPhoto(){const r=await fetch("/api/photo?"+S.photo_id);if(!r.ok)return;const u=URL.createObjectURL(await r.blob()),i=new Image;i.onload=()=>{img=i;photoId=S.photo_id;$("nophoto").hidden=true;draw()};i.src=u}
+function draw(){for(const c of[$("cal"),$("photo")]){const sw=rot%180!=0,w=img?img.width:800,h=img?img.height:600;c.width=sw?h:w;c.height=sw?w:h;const x=c.getContext("2d");x.fillStyle="#222";x.fillRect(0,0,c.width,c.height);if(!img)continue;
+  x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.drawImage(img,-w/2,-h/2)}
+ const p=$("photo");p.hidden=!img;if(img){const x=p.getContext("2d");x.setTransform(1,0,0,1,0,0);x.strokeStyle="#ffd43b";x.lineWidth=4;x.strokeRect(C.roi[0]*p.width,C.roi[1]*p.height,(C.roi[2]-C.roi[0])*p.width,(C.roi[3]-C.roi[1])*p.height)}place()}
+function place(){const r=$("roi").style;r.left=roi[0]*100+"%";r.top=roi[1]*100+"%";r.width=(roi[2]-roi[0])*100+"%";r.height=(roi[3]-roi[1])*100+"%"}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function move(h,dx,dy,s){if(h=="00"){roi[0]=clamp(s[0]+dx,0,s[2]-.05);roi[1]=clamp(s[1]+dy,0,s[3]-.12)}else if(h=="11"){roi[2]=clamp(s[2]+dx,s[0]+.05,1);roi[3]=clamp(s[3]+dy,s[1]+.12,1)}
+ else{dx=clamp(dx,-s[0],1-s[2]);dy=clamp(dy,-s[1],1-s[3]);roi=[s[0]+dx,s[1]+dy,s[2]+dx,s[3]+dy]}place()}
+$("roi").addEventListener("pointerdown",e=>{e.preventDefault();const b=$("frame").getBoundingClientRect(),h=e.target.dataset.h,s=[...roi],x=e.clientX,y=e.clientY,m=v=>move(h,(v.clientX-x)/b.width,(v.clientY-y)/b.height,s);
+ $("roi").setPointerCapture(e.pointerId);$("roi").onpointermove=m;$("roi").onpointerup=$("roi").onpointercancel=()=>$("roi").onpointermove=null});
+$("roi").addEventListener("keydown",e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();move(e.shiftKey?"11":"",d[0]*.01,d[1]*.01,[...roi])});
+$("rot").onclick=()=>{rot=(rot+90)%360;draw()};
+async function save(o,m="saved"){try{await api("settings",o);toast(t(m));await load()}catch(e){toast(errText(e.message))}}
+$("saveroi").onclick=()=>save({roi:roi.map(v=>+v.toFixed(4)),rotation:rot});
+$("indicator").onchange=async e=>{if(S.has_fresh&&!confirm(t("askforget"))){e.target.value=S.indicator;return}await act("indicator",+e.target.value)};
+$$("[data-act]").forEach(b=>b.onclick=async()=>{if(b.dataset.ask&&!confirm(t(b.dataset.ask)))return;await act(b.dataset.act,0);if(b.dataset.act=="auto_exposure")await load()});
+$("refb").onclick=()=>act("calibrate_flow",+$("refv").value);
+function fill(){$$("[data-s]").forEach(i=>{const k=i.dataset.s;if(i.type=="checkbox")i.checked=!!C[k];else if(i.type=="password"){i.value="";i.placeholder=C[k+"_set"]?t("keep"):""}else i.value=C[k]??""});$("exp").textContent=t("exposure")+" : "+C.exposure}
+async function load(){C=await api("settings");roi=[...C.roi];rot=C.rotation;fill();draw()}
+function collect(root){const o={};root.querySelectorAll("[data-s]").forEach(i=>{const k=i.dataset.s;if(i.type=="checkbox")o[k]=i.checked;else if(i.type=="password"){if(i.value)o[k]=i.value}else if(i.type=="number")o[k]=+i.value;else o[k]=i.value.trim()});return o}
+$$("[data-save]").forEach(b=>b.onclick=e=>{e.preventDefault();save(collect(b.closest(".t")))});$("form").onsubmit=e=>e.preventDefault();
+$("scan").onclick=async()=>{toast(t("busy"));try{const l=await api("scan");$("nets").replaceChildren(...[...new Set(l.map(x=>x.ssid))].filter(Boolean).map(s=>{const o=document.createElement("option");o.value=s;return o}));toast(l.length+" ✓");document.querySelector("[data-s=wifi_ssid]").focus()}catch(e){toast(errText(e.message))}};
+$("light").onclick=()=>act("light",S.light?0:1);$("restart").onclick=async()=>{await api("action",{action:"restart"});toast(t("restarting"))};
+$("up").onclick=async()=>{const f=$("fw").files[0];if(!f)return toast(t("choose"));const d=new FormData;d.append("firmware",f);toast(t("busy"));try{const r=await fetch("/api/update",{method:"POST",headers:{"X-Scrubber":"1"},body:d});if(!r.ok)throw 0;toast(t("restarting"))}catch(e){toast(t("e_update_failed"))}};
+function show(k){tab=k;$$(".t").forEach(e=>e.hidden=e.dataset.tab!=k);$$("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.k==k))}
+["state","cal","air","set"].forEach(k=>{const b=document.createElement("button");b.dataset.k=k;b.textContent=t(k);b.setAttribute("role","tab");b.onclick=()=>show(k);$("tabs").append(b)});
+(async()=>{show("state");await load().catch(()=>{});await refresh();if(S.setup&&!S.wifi)show("set");setInterval(()=>{if(!busy&&!document.hidden)refresh()},3000)})();
+</script>
+</body>
+</html>

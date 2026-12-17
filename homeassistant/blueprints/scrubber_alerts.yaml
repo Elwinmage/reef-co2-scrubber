@@ -1,0 +1,104 @@
+blueprint:
+  name: CO2 scrubber alerts
+  description: >-
+    One notification when the water trap must be emptied, when the air flow is too
+    low, and when the soda lime must be replaced. Works with both firmwares.
+  domain: automation
+  author: Elwinmage
+  homeassistant:
+    min_version: "2024.10.0"
+  source_url: https://github.com/Elwinmage/reef-co2-scrubber/blob/main/homeassistant/blueprints/scrubber_alerts.yaml
+  input:
+    trap_full:
+      name: Water trap full
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+    flow_low:
+      name: Air flow low
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+    lime_spent:
+      name: Soda lime spent
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+    air_flow:
+      name: Air flow (L/h)
+      selector:
+        entity:
+          filter:
+            domain: sensor
+    lime_usage:
+      name: Soda lime usage (%)
+      selector:
+        entity:
+          filter:
+            domain: sensor
+    language:
+      name: Language of the messages
+      default: fr
+      selector:
+        select:
+          options:
+            - label: Français
+              value: fr
+            - label: English
+              value: en
+    notify:
+      name: Notification
+      description: >-
+        Actions to run. The variables `title` and `message` hold the text, for example
+        in a "Send a notification" action of the mobile app.
+      selector:
+        action: {}
+
+mode: queued
+max: 5
+
+triggers:
+  - trigger: state
+    entity_id: !input trap_full
+    from: "off"
+    to: "on"
+    id: trap
+  - trigger: state
+    entity_id: !input flow_low
+    from: "off"
+    to: "on"
+    id: flow
+  - trigger: state
+    entity_id: !input lime_spent
+    from: "off"
+    to: "on"
+    id: lime
+
+variables:
+  lang: !input language
+  trap_entity: !input trap_full
+  flow_entity: !input air_flow
+  usage_entity: !input lime_usage
+  texts:
+    fr:
+      trap: ["Piège à eau à vider", "Arrête l'écumeur, puis ouvre la purge."]
+      flow: ["Débit d'air insuffisant", "{} L/h : vérifie les tuyaux, le piège et l'écumeur."]
+      lime: ["Chaux sodée à remplacer", "Usée à {} %."]
+    en:
+      trap: ["Water trap to be emptied", "Stop the skimmer, then open the drain."]
+      flow: ["Air flow too low", "{} L/h: check the hoses, the trap and the skimmer."]
+      lime: ["Soda lime to be replaced", "{} % used."]
+  value: >-
+    {{ states(flow_entity if trigger.id == 'flow' else usage_entity) | float(0) | round(0) | int }}
+  title: "{{ texts[lang][trigger.id][0] }}"
+  message: "{{ texts[lang][trigger.id][1].format(value) }}"
+
+conditions:
+  # A closed trap also stops the air: one message is enough.
+  - condition: template
+    value_template: "{{ trigger.id != 'flow' or not is_state(trap_entity, 'on') }}"
+
+actions: !input notify

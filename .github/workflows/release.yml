@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install platformio
+      - run: pio run -d mqtt
+      - name: Collect the files
+        run: |
+          mkdir out
+          cp mqtt/.pio/build/freenove-s3-cam/firmware.factory.bin out/reef-co2-scrubber-mqtt-${GITHUB_REF_NAME}.factory.bin
+          cp mqtt/.pio/build/freenove-s3-cam/firmware.bin out/reef-co2-scrubber-mqtt-${GITHUB_REF_NAME}.ota.bin
+          cp lovelace/co2-scrubber-card.js out/
+          (cd cad && zip -qr ../out/reef-co2-scrubber-stl-${GITHUB_REF_NAME}.zip stl)
+      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

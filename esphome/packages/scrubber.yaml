@@ -1,0 +1,290 @@
+# Everything the monitor needs, for the Freenove ESP32-S3 WROOM CAM (N8R8).
+# Included by ../scrubber.yaml; override any key there.
+substitutions:
+  name: scrubber
+  friendly_name: Scrubber
+  pin_float: GPIO14
+  pin_led: GPIO21
+  pin_sda: GPIO41
+  pin_scl: GPIO42
+  led_inverted: "false"      # "true" for a relay board switched by a low level
+  contact_inverted: "true"   # "true": the contact closes to GND when the float is up
+  measure_interval: 60min
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  project:
+    name: elwinmage.reef-co2-scrubber
+    version: 0.1.0
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+i2c:
+  - id: bus_camera
+    sda: GPIO4
+    scl: GPIO5
+    scan: false
+  - id: bus_sensors
+    sda: ${pin_sda}
+    scl: ${pin_scl}
+    frequency: 50kHz         # the wires are long
+
+esp32_camera:
+  id: cam
+  name: Soda lime
+  external_clock:
+    pin: GPIO15
+    frequency: 20MHz
+  i2c_id: bus_camera
+  data_pins: [GPIO11, GPIO9, GPIO8, GPIO10, GPIO12, GPIO18, GPIO17, GPIO16]
+  vsync_pin: GPIO6
+  href_pin: GPIO7
+  pixel_clock_pin: GPIO13
+  resolution: 800x600
+  jpeg_quality: 12
+  max_framerate: 1 fps
+  idle_framerate: 0 fps      # photos on request only: each one lights the LED
+  # Everything is fixed: an automatic balance would hide the colour change.
+  wb_mode: OFFICE
+  aec_mode: MANUAL
+  agc_mode: MANUAL
+  agc_value: 0
+  capture_delay: 500ms
+  on_capture_start:
+    - light.turn_on: lighting
+  on_capture_end:
+    - light.turn_off: lighting
+
+output:
+  - platform: gpio
+    id: led_out
+    pin:
+      number: ${pin_led}     # MOSFET gate or relay input, never the LED strip directly
+      inverted: ${led_inverted}
+
+light:
+  - platform: binary
+    id: lighting
+    name: Lighting
+    output: led_out
+    restore_mode: ALWAYS_OFF
+
+co2_scrubber:
+  id: scrubber
+  camera_id: cam
+  measure_interval: ${measure_interval}
+  usage:
+    name: Lime usage
+  reading:
+    name: Lime reading
+  days_left:
+    name: Lime days left
+  running_time:
+    name: Lime running time
+  flow:
+    name: Air flow
+    filters:
+      - throttle_average: 10s
+  pressure:
+    name: Differential pressure
+    filters:
+      - throttle_average: 10s
+  trap_full:
+    name: Trap full
+  flow_low:
+    name: Air flow low
+  spent:
+    name: Lime spent
+  status:
+    name: Lime status
+  profile:
+    name: Lime profile
+
+sensor:
+  - platform: sdp3x
+    id: raw_pressure
+    i2c_id: bus_sensors
+    address: 0x25            # SDP810
+    internal: true
+    update_interval: 2s
+    on_value:
+      - lambda: id(scrubber).feed_pressure(x * 100.0f);   # hPa to Pa
+
+binary_sensor:
+  - platform: gpio
+    name: Float contact
+    entity_category: diagnostic
+    pin:
+      number: ${pin_float}
+      mode:
+        input: true
+        pullup: true
+      inverted: ${contact_inverted}
+    filters:
+      - delayed_on: 1s
+      - delayed_off: 1s
+    on_state:
+      - lambda: id(scrubber).set_contact(x);
+
+button:
+  - platform: template
+    name: Measure
+    icon: mdi:camera
+    on_press:
+      - lambda: id(scrubber).measure();
+  - platform: template
+    name: Lime refilled
+    icon: mdi:cup-water
+    on_press:
+      - lambda: id(scrubber).refill();
+  - platform: template
+    name: Learn spent lime
+    icon: mdi:eyedropper
+    entity_category: config
+    on_press:
+      - lambda: id(scrubber).learn_used();
+  - platform: template
+    name: Forget colours
+    icon: mdi:eraser
+    entity_category: config
+    disabled_by_default: true
+    on_press:
+      - lambda: id(scrubber).forget_colours();
+  - platform: template
+    name: Zero air flow      # skimmer stopped
+    icon: mdi:numeric-0-circle-outline
+    entity_category: config
+    on_press:
+      - lambda: id(scrubber).zero_flow();
+
+select:
+  - platform: template
+    name: Lime indicator
+    entity_category: config
+    options: ["White to violet", "Pink to white"]
+    initial_option: "White to violet"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_indicator(i);
+  - platform: template
+    name: Picture rotation
+    entity_category: config
+    options: ["0", "90", "180", "270"]
+    initial_option: "0"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_rotation(i * 90);
+
+number:
+  # Area of the soda lime, in % of the upright picture. The card moves these four.
+  - platform: template
+    name: Area left
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 97
+    step: 0.5
+    initial_value: 35
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_left(x);
+  - platform: template
+    name: Area top
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 90
+    step: 0.5
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_top(x);
+  - platform: template
+    name: Area right
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 3
+    max_value: 100
+    step: 0.5
+    initial_value: 65
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_right(x);
+  - platform: template
+    name: Area bottom
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 0.5
+    initial_value: 90
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_bottom(x);
+  - platform: template
+    name: Camera exposure
+    entity_category: config
+    min_value: 1
+    max_value: 1200
+    step: 1
+    initial_value: 300
+    mode: box
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          id(cam).set_aec_value(x);
+          if (id(cam).is_ready()) id(cam).update_camera_parameters();
+  - platform: template
+    name: Air flow factor    # L/h = factor * sqrt(Pa)
+    entity_category: config
+    min_value: 10
+    max_value: 1000
+    step: 0.1
+    initial_value: 135
+    mode: box
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_flow_factor(x);
+  - platform: template
+    name: Minimum air flow
+    entity_category: config
+    unit_of_measurement: L/h
+    min_value: 0
+    max_value: 3000
+    step: 10
+    initial_value: 200
+    mode: box
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_flow_min(x);
+  - platform: template
+    name: Lime replace at
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 80
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_replace_at(x);
