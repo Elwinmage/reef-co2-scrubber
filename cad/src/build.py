@@ -45,32 +45,58 @@ def assembly_items(lens="grand_angle_120", lift=0.0):
     return items
 
 
-def to_mesh(shape):
+def weld(points, faces, tol=1e-5):
+    """Mesh whose points closer than `tol` (mm) are one point.
+
+    trimesh merges by rounding: a point computed twice, with another last digit
+    on another processor, can stay double and leave the mesh open.
+    """
+    import numpy as np
     import trimesh
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    p, f = np.asarray(points, float), np.asarray(faces)
+    i, j = cKDTree(p).query_pairs(tol, output_type="ndarray").T
+    group = connected_components(coo_matrix((np.ones(len(i)), (i, j)), shape=(len(p),) * 2), directed=False)[1]
+    first = np.unique(group, return_index=True)[1]
+    f = group[f]
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+    return trimesh.Trimesh(p[first], f, process=False)
+
+
+def to_mesh(shape):
     v, t = shape.val().tessellate(0.03, 0.15)
-    m = trimesh.Trimesh([p.toTuple() for p in v], t)
-    m.merge_vertices()
-    return m
+    return weld([p.toTuple() for p in v], t)
+
+
+def overlap(a, b):
+    """Common volume of two parts (shape, mesh), in mm3."""
+    import trimesh
+    if a[1].is_volume and b[1].is_volume:
+        return trimesh.boolean.intersection([a[1], b[1]], engine="manifold").volume
+    return a[0].val().intersect(b[0].val()).Volume()     # exact shapes: slower, needs no closed mesh
 
 
 def check():
-    import trimesh
     bad = 0
     for lens, lift in (("grand_angle_120", 0.0), ("grand_angle_120", F.LIFT), ("objectif_standard_66", 0.0)):
-        ms = [(n, to_mesh(w)) for n, w, _ in assembly_items(lens, lift)]
-        wall = trimesh.creation.box(extents=[900, 20, 1000])
-        wall.apply_translation([100, -Q.AXIS - 10, 150])
-        ms.append(("mur", wall))
+        shapes = [(n, w) for n, w, _ in assembly_items(lens, lift)]
+        shapes.append(("mur", cq.Workplane().box(900, 20, 1000).translate((100, -Q.AXIS - 10, 150))))
+        ms = [(n, w, to_mesh(w)) for n, w in shapes]
+        for n, _, m in ms:
+            if not m.is_volume:
+                print(f"note: the mesh of {n} is not closed here, exact shapes used instead")
         for i in range(len(ms)):
             for j in range(i + 1, len(ms)):
-                (a, ma), (b, mb) = ms[i], ms[j]
+                (a, wa, ma), (b, wb, mb) = ms[i], ms[j]
                 if (ma.bounds[0] > mb.bounds[1]).any() or (mb.bounds[0] > ma.bounds[1]).any():
                     continue
                 if {a, b} & {"joint_27x3", "joint_8x1.5"}:
                     continue                          # O-rings are meant to be squeezed
                 if {a, b} == {"tige", "circlip"} or {a, b} == {"tige", "tete"}:
                     continue                          # bought part; its thread is drawn as a cylinder
-                v = trimesh.boolean.intersection([ma, mb], engine="manifold").volume
+                v = overlap((wa, ma), (wb, mb))
                 if v > 0.5:
                     bad += 1
                     print(f"COLLISION {lens}: {a} / {b}: {v:.1f} mm3")
