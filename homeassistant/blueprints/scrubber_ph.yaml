@@ -1,0 +1,45 @@
+blueprint:
+  name: CO2 scrubber, tank pH
+  description: >-
+    MQTT firmware only: sends the pH of the tank to the scrubber every five minutes, for its
+    fresh air valve. Without a valid pH nothing is sent, and the valve opens after 20 minutes.
+    The ESPHome firmware reads the pH by itself (ph_entity).
+  domain: automation
+  author: Elwinmage
+  homeassistant:
+    min_version: "2024.10.0"
+  source_url: https://github.com/Elwinmage/reef-co2-scrubber/blob/main/homeassistant/blueprints/scrubber_ph.yaml
+  input:
+    ph:
+      name: pH probe
+      description: For example the ReefSense probe of a ReefControl.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+    target:
+      name: Tank pH of the scrubber
+      selector:
+        entity:
+          filter:
+            domain: number
+
+mode: single
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/5"
+
+variables:
+  ph_entity: !input ph
+
+conditions:
+  - condition: template
+    value_template: "{{ 6 <= states(ph_entity) | float(0) <= 10 }}"
+
+actions:
+  - action: number.set_value
+    target:
+      entity_id: !input target
+    data:
+      value: "{{ states(ph_entity) | float | round(2) }}"

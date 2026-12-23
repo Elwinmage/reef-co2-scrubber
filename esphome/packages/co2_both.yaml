@@ -1,0 +1,60 @@
+# Option: two SCD41, after the soda lime and in the room. Their address (0x62) is fixed,
+# so each one sits on its own channel of a TCA9548A.
+co2_scrubber:
+  co2_passing:
+    name: CO2 passing        # outlet compared with the room (450 ppm without a room sensor)
+
+number:
+  - platform: template
+    name: CO2 lime spent at
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_co2_spent_at(x);
+
+tca9548a:
+  - address: 0x70
+    i2c_id: bus_sensors
+    channels:
+      - bus_id: mux_outlet
+        channel: 0
+      - bus_id: mux_room
+        channel: 1
+
+sensor:
+  - platform: scd4x
+    id: scd_outlet
+    i2c_id: mux_outlet
+    automatic_self_calibration: false      # never sees 400 ppm: self-calibration would drift
+    update_interval: 30s
+    co2:
+      name: CO2 outlet
+      on_value:
+        - lambda: id(scrubber).feed_co2_outlet(x);
+    temperature:
+      name: Temperature outlet
+      entity_category: diagnostic
+    humidity:
+      name: Humidity outlet
+      entity_category: diagnostic
+  - platform: scd4x
+    id: scd_room
+    i2c_id: mux_room
+    automatic_self_calibration: true       # the room comes back near 400 ppm when aired
+    update_interval: 30s
+    co2:
+      name: CO2 room
+      on_value:
+        - lambda: id(scrubber).feed_co2_room(x);
+    temperature:
+      name: Temperature room
+      entity_category: diagnostic
+    humidity:
+      name: Humidity room
+      entity_category: diagnostic

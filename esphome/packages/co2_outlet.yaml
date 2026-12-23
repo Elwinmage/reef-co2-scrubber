@@ -1,0 +1,35 @@
+# Option: one SCD41 after the soda lime, wired with the air flow sensor.
+co2_scrubber:
+  co2_passing:
+    name: CO2 passing        # outlet compared with the room (450 ppm without a room sensor)
+
+number:
+  - platform: template
+    name: CO2 lime spent at
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(scrubber).set_co2_spent_at(x);
+
+sensor:
+  - platform: scd4x
+    id: scd_outlet
+    i2c_id: bus_sensors
+    automatic_self_calibration: false      # never sees 400 ppm: self-calibration would drift
+    update_interval: 30s
+    co2:
+      name: CO2 outlet
+      on_value:
+        - lambda: id(scrubber).feed_co2_outlet(x);
+    temperature:
+      name: Temperature outlet
+      entity_category: diagnostic
+    humidity:
+      name: Humidity outlet
+      entity_category: diagnostic

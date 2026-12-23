@@ -1,0 +1,19 @@
+# Same device built from a local clone of the repository (development, CI), without camera: one SCD41.
+packages:
+  scrubber: !include packages/scrubber.yaml
+  co2: !include packages/co2_outlet.yaml
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+logger:
+api:
+ota:
+  - platform: esphome
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap: {}
+captive_portal:
