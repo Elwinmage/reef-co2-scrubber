@@ -1,4 +1,4 @@
-"""CO2 scrubber monitor: soda lime usage from the camera, air flow and water trap alerts."""
+"""CO2 scrubber monitor: soda lime seen by a camera, a CO2 sensor or both, air flow, water trap, fresh air valve."""
 import esphome.codegen as cg
 from esphome.components import binary_sensor, esp32_camera, sensor, text_sensor
 from esphome.components.esp32 import add_idf_component
@@ -14,7 +14,7 @@ from esphome.const import (
 )
 
 CODEOWNERS = ["@Elwinmage"]
-DEPENDENCIES = ["esp32", "esp32_camera"]
+DEPENDENCIES = ["esp32"]
 AUTO_LOAD = ["sensor", "binary_sensor", "text_sensor"]
 
 co2_scrubber_ns = cg.esphome_ns.namespace("co2_scrubber")
@@ -30,6 +30,8 @@ CONF_RUNNING_TIME = "running_time"
 CONF_TRAP_FULL = "trap_full"
 CONF_FLOW_LOW = "flow_low"
 CONF_SPENT = "spent"
+CONF_CO2_PASSING = "co2_passing"
+CONF_VALVE_OPENING = "valve_opening"
 
 
 def _sensor(unit, icon, decimals, diagnostic=False):
@@ -50,6 +52,8 @@ SENSORS = {
     CONF_RUNNING_TIME: _sensor("h", "mdi:timer-sand", 0, True),
     CONF_FLOW: _sensor("L/h", "mdi:weather-windy", 0),
     CONF_PRESSURE: _sensor("Pa", "mdi:gauge-low", 1, True),
+    CONF_CO2_PASSING: _sensor("%", "mdi:molecule-co2", 0),
+    CONF_VALVE_OPENING: _sensor("%", "mdi:valve", 0),
 }
 BINARY_SENSORS = (CONF_TRAP_FULL, CONF_FLOW_LOW, CONF_SPENT)
 TEXT_SENSORS = {
@@ -60,7 +64,7 @@ TEXT_SENSORS = {
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(CO2Scrubber),
-        cv.GenerateID(CONF_CAMERA_ID): cv.use_id(esp32_camera.ESP32Camera),
+        cv.Optional(CONF_CAMERA_ID): cv.use_id(esp32_camera.ESP32Camera),
         cv.Optional(CONF_MEASURE_INTERVAL, default="60min"): cv.All(
             cv.positive_time_period_milliseconds,
             cv.Range(min=cv.TimePeriod(minutes=5), max=cv.TimePeriod(hours=24)),
@@ -85,7 +89,11 @@ CONFIG_SCHEMA = cv.Schema(
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
-    cg.add(var.set_camera(await cg.get_variable(config[CONF_CAMERA_ID])))
+    if CONF_CAMERA_ID in config:
+        cg.add_define("USE_CO2_SCRUBBER_CAMERA")
+        cg.add(var.set_camera(await cg.get_variable(config[CONF_CAMERA_ID])))
+        # JPEG decoder, already pulled by esp32_camera
+        add_idf_component(name="espressif/esp_jpeg", ref="1.3.1")
     cg.add(var.set_measure_interval(config[CONF_MEASURE_INTERVAL]))
     for key in SENSORS:
         if conf := config.get(key):
@@ -104,5 +112,3 @@ async def to_code(config):
                     await text_sensor.new_text_sensor(conf)
                 )
             )
-    # JPEG decoder, already pulled by esp32_camera
-    add_idf_component(name="espressif/esp_jpeg", ref="1.3.1")

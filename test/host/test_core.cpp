@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "scrubber_core.h"
+#include "scd41_frame.h"
 #include "sdp810_frame.h"
 
 using namespace co2scrub;
@@ -229,6 +230,82 @@ static void test_trap() {
   CHECK(!a.update(false, false, NAN, 200, t += 300000));
 }
 
+static void test_co2() {
+  constexpr uint32_t MIN = 60000;
+  Co2Check c;
+  uint32_t t = 0xFFFFF000u;  // crosses the 32-bit wrap
+  auto run = [&](int minutes, float outlet, float room, bool moving = true) {
+    for (int i = 0; i < minutes; i++) {
+      t += MIN;
+      c.feed_outlet(outlet, t);
+      c.feed_room(room, t);
+      c.update(moving, 50, t);
+    }
+  };
+  c.update(true, 50, t);
+  CHECK(std::isnan(c.passing()) && !c.spent());
+  run(60, 40, 800);
+  CHECK(fabsf(c.passing() - 5) < .01f && !c.spent());
+  run(20, 500, 800);
+  CHECK(!c.spent());  // a short peak
+  run(5, 100, 800);
+  run(29, 500, 800);
+  CHECK(!c.spent());
+  run(3, 500, 800);
+  CHECK(c.spent());
+  run(5, 330, 800);  // 41 %: hysteresis
+  CHECK(c.spent());
+  run(60, 5000, 800, false);  // skimmer stopped: nothing moves
+  CHECK(c.spent() && c.passing() < 50);
+  run(1, 20, 800);  // refilled
+  CHECK(!c.spent());
+  run(1, 225, NAN);
+  run(4, 225, NAN);
+  CHECK(std::isnan(c.room()) && fabsf(c.passing() - 50) < .01f);  // typical room
+  run(1, 100, 20);
+  CHECK(fabsf(c.passing() - 100.f / 3) < .1f);  // absurd room value
+  t += 10 * MIN;
+  c.update(true, 50, t);
+  CHECK(std::isnan(c.outlet()) && std::isnan(c.passing()));
+}
+
+static void test_valve() {
+  ValveControl v;
+  uint32_t t = 0xFFFFF000u;
+  CHECK(v.update(t) == 100);  // no pH yet
+  auto at = [&](float ph) {
+    v.feed_ph(ph, t += 30000);
+    return v.update(t);
+  };
+  CHECK(at(8.10f) == 0);
+  CHECK(at(8.301f) == 0);  // under one step
+  CHECK(fabsf(at(8.35f) - 50) < .1f);
+  CHECK(fabsf(at(8.352f) - 50) < .1f);
+  CHECK(at(8.45f) == 100 && at(8.2f) == 0);
+  CHECK(at(NAN) == 0 && at(3.f) == 0);  // refused readings, the last one is still recent
+  t += ValveControl::PH_TIMEOUT_MS + 1;
+  CHECK(v.update(t) == 100 && std::isnan(v.ph()));
+  v.automatic = false;
+  v.manual = 33;
+  CHECK(v.update(t) == 33);
+  v.manual = 250;
+  CHECK(v.update(t) == 100);
+  v.automatic = true;
+  v.band = 0;
+  CHECK(at(8.29f) == 0 && at(8.5f) == 100);
+}
+
+static void test_scd_frame() {
+  const uint8_t ok[9] = {0x01, 0xF4, 0x33, 0x66, 0x67, 0xA2, 0x5E, 0xB9, 0x3C};  // datasheet: 500 ppm, 25 C, 37 %
+  ScdReading r;
+  CHECK(scd41_parse(ok, 9, r) && r.co2 == 500 && fabsf(r.temperature - 25) < .1f && fabsf(r.humidity - 37) < .1f);
+  CHECK(!scd41_parse(ok, 8, r));
+  uint8_t bad[9];
+  std::copy(ok, ok + 9, bad);
+  bad[4] ^= 1;
+  CHECK(!scd41_parse(bad, 9, r));
+}
+
 int main() {
   const std::pair<const char *, std::function<void()>> tests[] = {
       {"lab", test_lab},
@@ -243,6 +320,9 @@ int main() {
       {"flow meter", test_flow},
       {"trap alert", test_trap},
       {"SDP810 frame", test_sdp_frame},
+      {"SCD41 frame", test_scd_frame},
+      {"CO2 after the lime", test_co2},
+      {"fresh air valve", test_valve},
   };
   for (auto &t : tests) {
     printf("%s\n", t.first);

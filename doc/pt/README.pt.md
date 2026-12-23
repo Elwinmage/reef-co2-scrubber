@@ -122,6 +122,7 @@ O ar do copo do escumador volta a passar pela cal sodada em vez de sair para a d
 - **Coletor de água** ao lado do reator: o interruptor de boia avisa e depois fecha a saída; um parafuso de purga esvazia-o.
 - **Caixa da câmara** (ESP32-S3) que estima o consumo da cal pela cor, e sensor de caudal de ar.
 - **Dois firmwares**: MQTT com página de calibração local, ou ESPHome. O cartão Lovelace funciona com ambos.
+- **Opções**: câmara, sensor de CO₂ SCD41 depois da cal, ou ambos; um segundo SCD41 na divisão; uma válvula de pinça com servo que doseia o ar novo segundo o pH do aquário.
 
 | Cartão Lovelace | Página do firmware MQTT |
 |:---:|:---:|

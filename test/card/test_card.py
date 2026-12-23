@@ -23,6 +23,16 @@ ha-card{display:block;background:#fff;border-radius:12px}</style><div id=c></div
   this.style.cssText = "display:block;background:#fff;border-radius:12px"}})</script>"""
 
 
+OPTIONS = {"sensor.scrubber_co2_outlet": 62, "sensor.scrubber_co2_room": 780, "sensor.scrubber_co2_passing": 8,
+           "sensor.scrubber_fresh_air_valve": 35, "switch.scrubber_automatic_valve": "on"}
+CAMERA_ONLY = ("lime_usage", "lime_reading", "lime_days_left", "lime_status", "lime_profile", "_measure", "learn_spent_lime",
+               "soda_lime", "lime_indicator", "picture_rotation", "area_left", "area_top", "area_right", "area_bottom", "camera_exposure")
+
+
+def no_camera(st):
+    return {k: v for k, v in st.items() if not k.endswith(CAMERA_ONLY)}
+
+
 def states(full=True):
     s = {
         "sensor.scrubber_lime_usage": 42, "sensor.scrubber_lime_reading": 42.3, "sensor.scrubber_lime_days_left": 26,
@@ -113,6 +123,20 @@ def main():
         assert g.get_by_role("button", name="Open the page").is_visible()
         g = page(states(full=False), lang="en", url="javascript:alert(1)")
         assert not g.get_by_role("button", name="Calibrate").is_visible()
+
+        g = page(states() | OPTIONS)                                          # camera and CO2 sensors
+        assert text(g, "usage") == "42 %" and text(g, "co2") == "62\u00a0ppm · 8\u00a0%" and text(g, "room") == "780\u00a0ppm"
+        assert text(g, "valve") == "35\u00a0%"
+        shot(g, "card_options.png")
+        g = page(no_camera(states()) | OPTIONS | {"switch.scrubber_automatic_valve": "off"})   # CO2 sensors alone
+        assert text(g, "usage") == "8 %" and text(g, "used") == "du CO₂ traverse" and text(g, "status") == ""
+        assert text(g, "co2") == "62\u00a0ppm" and text(g, "valve") == "35\u00a0% · manuelle"
+        assert not g.get_by_role("button", name="Mesurer").is_visible()
+        shot(g, "card_co2.png")
+        g.get_by_role("button", name="Étalonner").click()
+        assert g.locator(".step:visible").count() == 1                        # only the air flow
+        g = page(states())
+        assert not g.locator("#co2").is_visible() and not g.locator("#valve").is_visible()
 
         off = {k: "unavailable" for k in states()}
         g = page(off, lang="en")

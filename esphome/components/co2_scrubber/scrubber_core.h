@@ -126,4 +126,51 @@ class TrapAlert {
   uint32_t since_{0};
 };
 
+/// Soda lime seen by a CO2 sensor in the outlet air. The reference is the room sensor, or a
+/// typical value. Fresh lime lets almost nothing through; the rise comes at the very end.
+class Co2Check {
+ public:
+  static constexpr float TYPICAL_ROOM = 450.0f;    // ppm, without a room sensor
+  static constexpr uint32_t STALE_MS = 180000;     // a silent sensor is forgotten
+  static constexpr uint32_t CONFIRM_MS = 1800000;  // the level must last before the alert
+
+  void feed_outlet(float ppm, uint32_t now_ms);
+  void feed_room(float ppm, uint32_t now_ms);
+  /// `air_moving`: false freezes the result, still air says nothing about the lime.
+  void update(bool air_moving, float spent_at, uint32_t now_ms);
+  float outlet() const { return this->outlet_; }
+  float room() const { return this->room_; }
+  float passing() const { return this->passing_; }  // %, NAN while unknown
+  bool spent() const { return this->spent_; }
+
+ protected:
+  float outlet_{__builtin_nanf("")}, room_{__builtin_nanf("")}, passing_{__builtin_nanf("")};
+  uint32_t outlet_at_{0}, room_at_{0}, above_since_{0};
+  bool above_{false}, spent_{false};
+};
+
+/// Fresh air valve driven by the pH. The air comes in after the soda lime: more opening, lower pH.
+/// The tank answers in hours, so a plain proportional band is enough.
+class ValveControl {
+ public:
+  static constexpr uint32_t PH_TIMEOUT_MS = 1200000;  // no pH for 20 min: open fully
+  static constexpr float STEP = 4.0f;                 // smaller moves only wear the servo
+
+  bool automatic{true};
+  float manual{100.0f};
+  float ph_max{8.30f};  // closed up to here
+  float band{0.10f};    // fully open at ph_max + band
+
+  void feed_ph(float ph, uint32_t now_ms);
+  /// Opening in %, 0 = closed (the bleed hole of the block stays open), 100 = open.
+  float update(uint32_t now_ms);
+  float opening() const { return this->opening_; }
+  float ph() const { return this->ph_; }  // NAN when missing or too old
+
+ protected:
+  float ph_{__builtin_nanf("")};
+  uint32_t ph_at_{0};
+  float opening_{100.0f};
+};
+
 }  // namespace co2scrub

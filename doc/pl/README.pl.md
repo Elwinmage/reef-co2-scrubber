@@ -122,6 +122,7 @@ Powietrze z kubka odpieniacza ponownie przechodzi przez wapno sodowane, zamiast 
 - **Łapacz wody** obok reaktora: wyłącznik pływakowy ostrzega, a potem zamyka wylot; śruba spustowa go opróżnia.
 - **Obudowa kamery** (ESP32-S3), która szacuje zużycie wapna na podstawie koloru, oraz czujnik przepływu powietrza.
 - **Dwa firmware'y**: MQTT z lokalną stroną kalibracji albo ESPHome. Karta Lovelace działa z oboma.
+- **Opcje**: kamera, czujnik CO₂ SCD41 za wapnem albo oba naraz; drugi SCD41 w pokoju; zawór zaciskowy z serwem, który dozuje świeże powietrze według pH akwarium.
 
 | Karta Lovelace | Strona firmware'u MQTT |
 |:---:|:---:|

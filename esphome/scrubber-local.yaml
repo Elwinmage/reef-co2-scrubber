@@ -1,6 +1,9 @@
-# Same device built from a local clone of the repository (development, CI).
+# Same device built from a local clone of the repository (development, CI), with every option.
 packages:
   scrubber: !include packages/scrubber.yaml
+  camera: !include packages/camera.yaml
+  co2: !include packages/co2_both.yaml
+  valve: !include packages/valve.yaml
 
 external_components:
   - source:

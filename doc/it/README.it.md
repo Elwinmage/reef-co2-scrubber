@@ -122,6 +122,7 @@ L'aria del bicchiere dello schiumatoio ripassa nella calce sodata invece di usci
 - **Trappola per l'acqua** accanto al reattore: l'interruttore a galleggiante avvisa, poi chiude l'uscita; una vite di scarico la svuota.
 - **Scatola della telecamera** (ESP32-S3) che stima il consumo della calce dal colore, e sensore di portata d'aria.
 - **Due firmware**: MQTT con pagina di calibrazione locale, oppure ESPHome. La scheda Lovelace funziona con entrambi.
+- **Opzioni**: telecamera, sensore di CO₂ SCD41 dopo la calce, o entrambi; un secondo SCD41 nella stanza; una valvola a pinza con servo che dosa l'aria fresca in base al pH della vasca.
 
 | Scheda Lovelace | Pagina del firmware MQTT |
 |:---:|:---:|

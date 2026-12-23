@@ -35,6 +35,7 @@ CLIP_RI = R.TUBE_OD / 2 + 0.2
 CLIP_T = 6.0
 CLIP_H = 25.0
 CLIP_OPEN = 62.0        # half opening angle, degrees
+LIP_R = 11.0            # radius of the curled lips
 STEM_HALF = 35.0
 SCREW_Y = 22.0
 SCREW_D = 5.0
@@ -158,7 +159,7 @@ def clip():
     c = c.cut(wedge)
     # curled lips: a short arc bending outwards, finished by a round bead
     rm = ri + CLIP_T / 2
-    rl = 11.0
+    rl = LIP_R
     for s in (1, -1):
         cx, cy = (rm + rl) * math.cos(a), s * (rm + rl) * math.sin(a)
         lip = R.ring(rl + CLIP_T / 2, rl - CLIP_T / 2, h).translate((cx, cy, 0))
@@ -222,7 +223,8 @@ def build():
     }
 
 
-def assembly():
+def assembly(top=0.0):
+    """`top`: height of what is screwed between the lid and the upper connector."""
     a = R.assembly(R.build())
     for n in ("entree_1", "entree_2", "sortie"):
         a.remove(n)
@@ -235,13 +237,13 @@ def assembly():
     plg = (plug().rotate((0, 0, 0), (0, 0, 1), TURN).translate((0, 0, -1.2))
            .rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, zf)))
     red, grey = cq.Color(.8, .3, .25), cq.Color(.35, .35, .38)
-    ztop = R.SEAT_Z + R.TUBE_LEN + 5 + R.LID_T
+    ztop = R.SEAT_Z + R.TUBE_LEN + 5 + R.LID_T + top
     def side(w, ang):
         return (w.rotate((0, 0, 0), (0, 1, 0), 90).translate((R.PORT_FACE, 0, R.PORT_Z))
                 .rotate((0, 0, 0), (0, 0, 1), ang).translate((AXIS, 0, 0)))
-    for i, ang in enumerate(R.PORT_ANGLES):
-        b.add(side(soc, ang), name=f"prise_{i}", color=red)
-        b.add(side(plg, ang), name=f"fiche_{i}", color=grey)
+    b.add(side(soc, R.PORT_ANGLES[0]), name="prise_0", color=red)
+    b.add(side(plg, R.PORT_ANGLES[0]), name="fiche_0", color=grey)
+    b.add(side(R.head(), R.PORT_ANGLES[1]), name="bouchon", color=grey)
     b.add(soc.translate((AXIS, 0, ztop)), name="prise_h", color=red)
     b.add(plg.translate((AXIS, 0, ztop)), name="fiche_h", color=grey)
     g = cq.Color(.45, .6, .3)

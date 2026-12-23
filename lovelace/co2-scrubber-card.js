@@ -36,10 +36,17 @@ const ROLES = {
   exposure: ["number", "camera_exposure"],
   factor: ["number", "air_flow_factor"],
   flow_min: ["number", "minimum_air_flow"],
+  // Options: CO2 sensors and fresh air valve.
+  co2: ["sensor", "co2_outlet"],
+  room: ["sensor", "co2_room"],
+  passing: ["sensor", "co2_passing"],
+  valve: ["sensor", "fresh_air_valve"],
+  valve_auto: ["switch", "automatic_valve"],
 };
 
 const TEXT = {
   en: {
+    passing: "of the CO₂ gets through", spent: "Lime to be replaced", co2: "CO₂ after the lime", room: "CO₂ in the room", valve: "Fresh air valve", manual: "manual",
     used: "used", days: "{0} days left", trap: "Water trap", flow: "Air flow", ok: "OK", empty_it: "To be emptied", low: "Too low",
     unknown: "Unknown", measure: "Measure", refill: "Lime refilled", calibrate: "Calibrate", back: "Back", photo: "Photo",
     ask_refill: "Is the tube filled with fresh soda lime? The counter goes back to 0 %.",
@@ -57,6 +64,7 @@ const TEXT = {
     "White to violet": "White, turns violet", "Pink to white": "Pink, turns white",
   },
   fr: {
+    passing: "du CO₂ traverse", spent: "Chaux à remplacer", co2: "CO₂ après la chaux", room: "CO₂ dans la pièce", valve: "Vanne d'air neuf", manual: "manuelle",
     used: "usée", days: "{0} jours restants", trap: "Piège à eau", flow: "Débit d'air", ok: "OK", empty_it: "À vider", low: "Trop faible",
     unknown: "Inconnu", measure: "Mesurer", refill: "Chaux remplacée", calibrate: "Étalonner", back: "Retour", photo: "Photo",
     ask_refill: "Le tube est rempli de chaux neuve ? Le compteur repart à 0 %.",
@@ -111,7 +119,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 class Co2ScrubberCard extends HTMLElement {
   static getStubConfig(hass) {
-    const e = Object.values(hass.entities || {}).find((x) => x.entity_id.endsWith("_lime_usage"));
+    const e = Object.values(hass.entities || {}).find((x) => /_(lime_usage|co2_passing)$/.test(x.entity_id));
     return e && e.device_id ? { device: e.device_id } : {};
   }
 
@@ -202,19 +210,20 @@ class Co2ScrubberCard extends HTMLElement {
             <div><div class="num"><span id="usage"></span> <small id="used"></small></div><div class="sub" id="days"></div><div class="sub bad" id="status"></div></div>
             <button class="line" data-more="flow"><span id="l_flow"></span><b id="flow"></b></button>
             <button class="line" data-more="trap"><span id="l_trap"></span><b id="trap"></b></button>
+            ${["co2", "room", "valve"].map((r) => `<button class="line" data-more="${r}"><span id="l_${r}"></span><b id="${r}"></b></button>`).join("")}
           </div>
         </div>
         <div class="shot" id="shot" hidden><canvas id="photo"></canvas></div>
-        <div class="row"><button class="go" data-press="measure" data-t="measure"></button><button data-press="refill" data-ask="ask_refill" data-t="refill"></button><button id="to_cal" data-t="calibrate"></button></div>
+        <div class="row"><button class="go" id="do_measure" data-press="measure" data-t="measure"></button><button data-press="refill" data-ask="ask_refill" data-t="refill"></button><button id="to_cal" data-t="calibrate"></button></div>
       </div>
       <div id="cal" hidden>
         <div id="steps">
-          <div class="step"><h3 data-t="s1"></h3><p data-t="s1h"></p>
+          <div class="step" data-cam><h3 data-t="s1"></h3><p data-t="s1h"></p>
             <div class="frame" id="frame"><canvas id="pic"></canvas><div class="roi" id="roi" tabindex="0"><i data-h="a" style="left:0;top:0"></i><i data-h="b" style="left:100%;top:100%"></i></div></div>
             <div class="row"><button data-press="measure" data-t="photo"></button><button id="turn" data-t="turn"></button><button class="go" id="save" data-t="save"></button></div></div>
-          <div class="step"><h3 data-t="s2"></h3><p data-t="s2h"></p><div class="row"><input id="exposure" type="number" min="1" max="1200"><button data-set="exposure" data-t="apply"></button></div></div>
-          <div class="step"><h3 data-t="s3"></h3><p data-t="s3h"></p><div class="row"><select id="indicator"></select><button class="go" data-press="refill" data-ask="ask_refill" data-t="refill"></button></div></div>
-          <div class="step"><h3 data-t="s4"></h3><p data-t="s4h"></p><div class="row"><button data-press="learn_used" data-ask="ask_used" data-t="learn"></button></div></div>
+          <div class="step" data-cam><h3 data-t="s2"></h3><p data-t="s2h"></p><div class="row"><input id="exposure" type="number" min="1" max="1200"><button data-set="exposure" data-t="apply"></button></div></div>
+          <div class="step" data-cam><h3 data-t="s3"></h3><p data-t="s3h"></p><div class="row"><select id="indicator"></select><button class="go" data-press="refill" data-ask="ask_refill" data-t="refill"></button></div></div>
+          <div class="step" data-cam><h3 data-t="s4"></h3><p data-t="s4h"></p><div class="row"><button data-press="learn_used" data-ask="ask_used" data-t="learn"></button></div></div>
           <div class="step"><h3 data-t="s5"></h3><p data-t="s5h"></p><div class="row"><button data-press="zero" data-t="zero"></button><input id="known" type="number" min="10" max="5000"><span>L/h</span><button id="known_set" data-t="apply"></button></div></div>
         </div>
         <div id="page" hidden><p data-t="page"></p><button class="go" id="open" data-t="open"></button></div>
@@ -226,7 +235,7 @@ class Co2ScrubberCard extends HTMLElement {
     all("[data-press]").forEach((b) => (b.onclick = () => this._press(b.dataset.press, b.dataset.ask)));
     all("[data-more]").forEach((b) => (b.onclick = () => this._more(b.dataset.more)));
     all("[data-set]").forEach((b) => (b.onclick = () => this._set(b.dataset.set, parseFloat($(b.dataset.set).value))));
-    $("tube").onclick = () => this._more("usage");
+    $("tube").onclick = () => this._more(this._ids.usage ? "usage" : "passing");
     $("to_cal").onclick = () => this._show(true);
     $("to_view").onclick = () => this._show(false);
     $("open").onclick = () => window.open(this._page(), "_blank", "noopener");
@@ -362,7 +371,8 @@ class Co2ScrubberCard extends HTMLElement {
   _render() {
     const $ = this.$;
     this.shadowRoot.querySelectorAll("[data-t]").forEach((e) => (e.textContent = this._t(e.dataset.t)));
-    const entity = this._hass.states[this._ids.usage];
+    const camera = !!this._hass.states[this._ids.usage];     // without it, the CO2 sensor speaks alone
+    const entity = this._hass.states[this._ids.usage] || this._hass.states[this._ids.passing];
     $("title").textContent = this._config.name || (this._hass.devices && this._hass.devices[this._config.device] && (this._hass.devices[this._config.device].name_by_user || this._hass.devices[this._config.device].name)) || "Scrubber";
     $("pick").hidden = !!entity;
     $("pick").textContent = this._t("pick");
@@ -370,12 +380,21 @@ class Co2ScrubberCard extends HTMLElement {
     $("cal").hidden = !entity || !this._calibrating;
     if (!entity) return;
 
-    const usage = this._num("usage"), days = this._num("days"), status = this._state("status"), flow = this._num("flow");
+    const usage = this._num(camera ? "usage" : "passing"), days = this._num("days"), status = this._state("status"), flow = this._num("flow");
     $("usage").textContent = usage === null ? "–" : this._fmt(usage) + " %";
     $("usage").className = this._state("spent") === "on" ? "bad" : "";
-    $("used").textContent = this._t("used");
+    $("used").textContent = this._t(camera ? "used" : "passing");
     $("days").textContent = days === null ? "" : this._t("days", this._fmt(days));
-    $("status").textContent = status ? this._t("st_" + status) : this._t("unknown");
+    $("status").textContent = !camera ? (this._state("spent") === "on" ? this._t("spent") : "") : status ? this._t("st_" + status) : this._t("unknown");
+    for (const [role, unit] of [["co2", "\u00a0ppm"], ["room", "\u00a0ppm"], ["valve", "\u00a0%"]]) {
+      const v = this._num(role), row = $("l_" + role).parentElement;
+      row.hidden = !this._hass.states[this._ids[role]];
+      $("l_" + role).textContent = this._t(role);
+      $(role).textContent = v === null ? this._t("unknown") : this._fmt(v) + unit;
+    }
+    const passing = this._num("passing");
+    if (camera && passing !== null) $("co2").textContent += ` · ${this._fmt(passing)}\u00a0%`;
+    if (this._state("valve_auto") === "off") $("valve").textContent += " · " + this._t("manual");
     $("l_flow").textContent = this._t("flow");
     const low = this._state("flow_low") === "on";
     $("flow").textContent = flow === null ? this._t("unknown") : this._fmt(flow) + " L/h" + (low ? " · " + this._t("low") : "");
@@ -386,14 +405,16 @@ class Co2ScrubberCard extends HTMLElement {
     $("trap").className = trap === "on" ? "bad" : trap === null ? "" : "good";
 
     const kind = this._state("indicator") || "White to violet", [a, b] = PALETTES[kind] || PALETTES["White to violet"];
-    const profile = this._state("profile"), known = usage !== null && /^\d{32}$/.test(profile || "");
+    const profile = this._state("profile"), known = camera && usage !== null && /^\d{32}$/.test(profile || "");
     this.shadowRoot.querySelectorAll(".s").forEach((r, i) => {
-      const k = known ? +profile[i] / 9 : 0;
+      const k = known ? +profile[i] / 9 : camera ? 0 : Math.min(1, (usage || 0) / 100);
       r.setAttribute("fill", usage === null ? "#999" : `rgb(${a.map((v, c) => Math.round(v + (b[c] - v) * k))})`);
     });
-    $("tube").setAttribute("aria-label", `${$("usage").textContent} ${this._t("used")}`);
+    $("tube").setAttribute("aria-label", `${$("usage").textContent} ${$("used").textContent}`);
 
-    const full = !!this._ids.left;                       // ESPHome: everything can be set from here
+    $("do_measure").hidden = !camera;
+    const full = !!this._ids.factor;                     // ESPHome: everything can be set from here
+    this.shadowRoot.querySelectorAll("[data-cam]").forEach((e) => (e.hidden = !camera));
     $("steps").hidden = !full;
     $("page").hidden = full;
     $("open").hidden = !this._page();
@@ -410,6 +431,6 @@ class Co2ScrubberCard extends HTMLElement {
 if (!customElements.get("co2-scrubber-card")) {
   customElements.define("co2-scrubber-card", Co2ScrubberCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "co2-scrubber-card", name: "CO2 scrubber", description: "Soda lime usage, air flow and water trap", preview: true });
+  window.customCards.push({ type: "co2-scrubber-card", name: "CO2 scrubber", description: "Soda lime, air flow, water trap and fresh air", preview: true });
   console.info(`co2-scrubber-card ${VERSION}`);
 }

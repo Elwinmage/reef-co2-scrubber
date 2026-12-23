@@ -121,6 +121,20 @@ void WebUi::handle_state_() {
   d["contact"] = v.contact();
   d["trap_full"] = v.trap_full();
   d["light"] = v.light();
+  d["camera_on"] = v.settings.camera_on;
+  d["co2_on"] = v.settings.co2_outlet;
+  d["co2_room_on"] = v.settings.co2_room;
+  put(d, "co2_outlet", v.co2().outlet());
+  put(d, "co2_room", v.co2().room());
+  put(d, "co2_passing", v.co2().passing());
+  put(d, "humidity", std::isnan(v.co2().outlet()) ? NAN : v.outlet_sensor().last.humidity);
+  d["valve_on"] = v.settings.valve_on;
+  d["valve_auto"] = v.settings.valve_auto;
+  put(d, "valve", v.valve().opening());
+  if (std::isnan(v.valve().ph()))
+    d["ph"] = nullptr;
+  else
+    d["ph"] = roundf(v.valve().ph() * 100) / 100.0;
   d["photo_id"] = v.photo_id();
   d["wifi"] = WiFi.status() == WL_CONNECTED;
   d["ip"] = WiFi.localIP().toString();
@@ -154,10 +168,15 @@ void WebUi::handle_settings_() {
     this->dev_.apply_camera_settings();
   if (n.mqtt_on != old.mqtt_on || n.mqtt_host != old.mqtt_host || n.mqtt_port != old.mqtt_port ||
       n.mqtt_user != old.mqtt_user || n.mqtt_pass != old.mqtt_pass || n.discovery != old.discovery ||
-      n.name != old.name)
+      n.name != old.name || n.co2_outlet != old.co2_outlet || n.co2_room != old.co2_room || n.valve_on != old.valve_on)
     this->mqtt_.restart();
   if (n.wifi_ssid != old.wifi_ssid || n.wifi_pass != old.wifi_pass)
     this->wifi_changed = true;
+  if (n.valve_auto != old.valve_auto || n.valve_manual != old.valve_manual)
+    this->dev_.set_valve(n.valve_auto, n.valve_manual);
+  // The camera and the CO2 sensors are only set up at start.
+  if (n.camera_on != old.camera_on || n.co2_outlet != old.co2_outlet || n.co2_room != old.co2_room)
+    this->restart_at_ = millis() + 1500;
 }
 
 void WebUi::handle_action_() {

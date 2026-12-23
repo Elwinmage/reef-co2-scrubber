@@ -29,6 +29,20 @@ inline const char *run_action(Device &dev, const String &name, float value) {
     return dev.zero_flow();
   if (name == "calibrate_flow")
     return dev.calibrate_flow(value);
+  if (name == "ph") {
+    dev.feed_ph(value);
+    return nullptr;
+  }
+  if (name == "valve_auto" || name == "valve_opening") {
+    if (!(value >= 0 && value <= 100))
+      return "out_of_range";
+    if (name == "valve_auto")
+      dev.set_valve(value != 0, dev.settings.valve_manual);
+    else
+      dev.set_valve(dev.settings.valve_auto, value);  // used when the automatic mode is off
+    dev.settings.save();
+    return nullptr;
+  }
   if (name == "light") {
     dev.set_light(value != 0);
     return nullptr;

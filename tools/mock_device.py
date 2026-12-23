@@ -47,13 +47,16 @@ class Fake:
             name="Scrubber", wifi_ssid="Home", wifi_pass_set=True, web_pass_set=False, mqtt_on=True,
             mqtt_host="192.168.0.10", mqtt_port=1883, mqtt_user="scrubber", mqtt_pass_set=True,
             discovery="homeassistant", interval_min=60, replace_at=80, roi=[.30, .13, .70, .88], rotation=90,
-            exposure=310, gain=0, contact_inverted=False, led_inverted=False, flow_min=200)
+            exposure=310, gain=0, contact_inverted=False, led_inverted=False, flow_min=200,
+            camera_on=True, co2_outlet=True, co2_room=True, co2_spent_at=50, valve_on=True, valve_inverted=False,
+            valve_auto=True, valve_manual=100, ph_max=8.3, ph_band=.1)
         self.state = dict(
             version="0.1.0", setup=False, status="ok", camera=True, usage=42, reading=42.3, days_left=26,
             hours=452, profile="0" * 17 + "258" + "9" * 12, spent=False, replace_at=80, measured_s=540,
             indicator=0, has_fresh=True, has_used=False, flow=640, pressure=22.5, flow_sensor=True,
             flow_k=135.0, flow_low=False, flow_min=200, contact=False, trap_full=False, light=False, photo_id=1,
-            wifi=True, ip="192.168.0.42", rssi=-58, mqtt="on", mqtt_error="", uptime_s=1000)
+            wifi=True, ip="192.168.0.42", rssi=-58, mqtt="on", mqtt_error="", uptime_s=1000,
+            co2_outlet=62, co2_room=780, co2_passing=7.9, humidity=71, valve=35, ph=8.33)
 
     def set(self, o):
         for k in ("wifi_pass", "mqtt_pass", "web_pass"):
@@ -61,6 +64,9 @@ class Fake:
                 self.settings[k + "_set"] = bool(o.pop(k))
         if o.get("mqtt_on") and not o.get("mqtt_host", self.settings["mqtt_host"]):
             return "mqtt_host"
+        new = self.settings | o
+        if not new["camera_on"] and not new["co2_outlet"]:
+            return "no_lime_sensor"
         self.settings.update(o)
 
     def act(self, name, value):
@@ -107,7 +113,9 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/":
             self.reply(200, (ROOT / "mqtt/web/index.html").read_bytes(), "text/html; charset=utf-8")
         elif p == "/api/state":
-            self.reply(200, dict(FAKE.state, name=FAKE.settings["name"]))
+            self.reply(200, {
+                **FAKE.state, "name": FAKE.settings["name"], "camera_on": FAKE.settings["camera_on"], "co2_on": FAKE.settings["co2_outlet"],
+                "co2_room_on": FAKE.settings["co2_room"], "valve_on": FAKE.settings["valve_on"], "valve_auto": FAKE.settings["valve_auto"]})
         elif p == "/api/settings":
             self.reply(200, FAKE.settings)
         elif p == "/api/photo":

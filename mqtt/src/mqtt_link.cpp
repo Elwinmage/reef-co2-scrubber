@@ -131,6 +131,9 @@ void MqttLink::publish_discovery_() {
       o["entity_category"] = "diagnostic";
     return o;
   };
+  // An option that is off leaves only its platform, which removes the entity from Home Assistant.
+  auto drop = [&](const char *platform, const char *key) { cmps[key]["platform"] = platform; };
+  const Settings &cfg = this->dev_.settings;
   sensor("usage", "Lime usage", "%", "mdi:gauge", false);
   sensor("reading", "Lime reading", "%", "mdi:eyedropper", true);
   sensor("days_left", "Lime days left", "d", "mdi:calendar-clock", false);
@@ -148,6 +151,15 @@ void MqttLink::publish_discovery_() {
       o["entity_category"] = "diagnostic";
     }
   };
+  if (cfg.co2_outlet) {
+    sensor("co2_outlet", "CO2 outlet", "ppm", "mdi:molecule-co2", false)["device_class"] = "carbon_dioxide";
+    sensor("co2_passing", "CO2 passing", "%", "mdi:molecule-co2", false);
+    sensor("humidity_outlet", "Humidity outlet", "%", "mdi:water-percent", true)["device_class"] = "humidity";
+  }
+  if (cfg.co2_room)
+    sensor("co2_room", "CO2 room", "ppm", "mdi:molecule-co2", false)["device_class"] = "carbon_dioxide";
+  if (cfg.valve_on)
+    sensor("valve", "Fresh air valve", "%", "mdi:valve", false);
   binary("trap_full", "Trap full", true);
   binary("flow_low", "Air flow low", true);
   binary("spent", "Lime spent", true);
@@ -168,6 +180,56 @@ void MqttLink::publish_discovery_() {
   light["state_value_template"] = "{{ 1 if value_json.light else 0 }}";
   JsonObject cam = add("camera", "camera", "Soda lime");
   cam["topic"] = this->base_ + "/photo";
+  if (cfg.valve_on) {
+    JsonObject o = add("switch", "valve_auto", "Automatic valve");
+    o["command_topic"] = this->base_ + "/cmd/valve_auto";
+    o["payload_on"] = "1";
+    o["payload_off"] = "0";
+    o["state_on"] = "1";
+    o["state_off"] = "0";
+    o["value_template"] = "{{ 1 if value_json.valve_auto else 0 }}";
+    o["icon"] = "mdi:valve";
+    o = add("number", "valve_opening", "Manual valve opening");
+    o["command_topic"] = this->base_ + "/cmd/valve_opening";
+    o["value_template"] = "{{ value_json.valve_manual }}";
+    o["unit_of_measurement"] = "%";
+    o["step"] = 5;
+    o["icon"] = "mdi:valve";
+    // Written by the blueprint scrubber_ph.yaml, every few minutes.
+    o = add("number", "ph", "Tank pH");
+    o["command_topic"] = this->base_ + "/cmd/ph";
+    o["value_template"] = "{{ value_json.ph }}";
+    o["min"] = 6;
+    o["max"] = 10;
+    o["step"] = 0.01;
+    o["mode"] = "box";
+    o["icon"] = "mdi:ph";
+  }
+  if (!cfg.co2_outlet)
+    for (const char *k : {"co2_outlet", "co2_passing", "humidity_outlet"})
+      drop("sensor", k);
+  if (!cfg.co2_room)
+    drop("sensor", "co2_room");
+  if (!cfg.valve_on) {
+    drop("sensor", "valve");
+    drop("switch", "valve_auto");
+    drop("number", "valve_opening");
+    drop("number", "ph");
+  }
+  if (!cfg.camera_on) {
+    for (const char *k : {"usage", "reading", "days_left", "status", "profile"}) {
+      cmps.remove(k);
+      drop("sensor", k);
+    }
+    for (const char *k : {"measure", "learn_used"}) {
+      cmps.remove(k);
+      drop("button", k);
+    }
+    cmps.remove("light");
+    drop("light", "light");
+    cmps.remove("camera");
+    drop("camera", "camera");
+  }
   String s;
   serializeJson(d, s);
   const String topic = this->dev_.settings.discovery + "/device/" + this->id_ + "/config";
@@ -201,12 +263,26 @@ void MqttLink::publish_state_() {
   d["spent"] = v.spent();
   d["contact"] = v.contact();
   d["light"] = v.light();
+  if (v.settings.co2_outlet) {
+    put(d, "co2_outlet", v.co2().outlet(), 0);
+    put(d, "co2_passing", v.co2().passing(), 0);
+    put(d, "humidity_outlet", std::isnan(v.co2().outlet()) ? NAN : v.outlet_sensor().last.humidity, 0);
+  }
+  if (v.settings.co2_room)
+    put(d, "co2_room", v.co2().room(), 0);
+  if (v.settings.valve_on) {
+    put(d, "valve", v.valve().opening(), 0);
+    d["valve_auto"] = v.settings.valve_auto;
+    put(d, "valve_manual", v.settings.valve_manual, 0);
+    put(d, "ph", v.valve().ph(), 2);
+  }
   String s;
   serializeJson(d, s);
   const uint32_t now = millis();
   // At once for alerts and measures, every 15 s at most for the moving flow, every 5 min anyway.
   String key = String(v.trap_full()) + v.flow_low() + v.spent() + v.contact() + v.light() + v.status() +
-               String(v.memory.usage.held) + String(v.photo_id());
+               String(v.memory.usage.held) + String(v.photo_id()) + v.settings.valve_auto + String(v.valve().opening()) +
+               String(v.settings.valve_manual);
   if (s == this->last_state_ && now - this->last_publish_ < 300000)
     return;
   static String last_key;
@@ -223,7 +299,8 @@ void MqttLink::loop() {
   while (this->commands_ != nullptr && xQueueReceive(this->commands_, &c, 0) == pdTRUE) {
     const String name(c.name);
     // Only what is announced to Home Assistant; the rest belongs to the web page.
-    if (name == "measure" || name == "refill" || name == "learn_used" || name == "zero_flow" || name == "light") {
+    if (name == "measure" || name == "refill" || name == "learn_used" || name == "zero_flow" || name == "light" ||
+        name == "ph" || name == "valve_auto" || name == "valve_opening") {
       const char *err = run_action(this->dev_, name, atof(c.value));
       if (err != nullptr)
         log_w("command %s: %s", c.name, err);

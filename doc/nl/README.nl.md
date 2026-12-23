@@ -122,6 +122,7 @@ De lucht uit de beker van de eiwitafschuimer gaat opnieuw door de sodakalk in pl
 - **Waterafscheider** naast de reactor: de vlotterschakelaar waarschuwt en sluit daarna de uitgang; een aftapschroef leegt hem.
 - **Camerabehuizing** (ESP32-S3) die het verbruik van de sodakalk schat op basis van de kleur, en een luchtdebietsensor.
 - **Twee firmwares**: MQTT met lokale kalibratiepagina, of ESPHome. De Lovelace-kaart werkt met beide.
+- **Opties**: camera, CO₂-sensor SCD41 na de sodakalk, of beide; een tweede SCD41 in de kamer; een knijpklep met servo die de verse lucht doseert op basis van de pH van het aquarium.
 
 | Lovelace-kaart | Pagina van de MQTT-firmware |
 |:---:|:---:|

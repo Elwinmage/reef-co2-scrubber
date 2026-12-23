@@ -252,4 +252,74 @@ bool TrapAlert::update(bool contact, bool has_flow, float flow, float flow_min, 
   return this->active_;
 }
 
+static bool co2_plausible(float ppm) { return ppm >= 0 && ppm <= 40000; }  // false for NAN
+
+void Co2Check::feed_outlet(float ppm, uint32_t now_ms) {
+  if (!co2_plausible(ppm))
+    return;
+  this->outlet_ = ppm;
+  this->outlet_at_ = now_ms;
+}
+
+void Co2Check::feed_room(float ppm, uint32_t now_ms) {
+  if (!co2_plausible(ppm))
+    return;
+  this->room_ = ppm;
+  this->room_at_ = now_ms;
+}
+
+void Co2Check::update(bool air_moving, float spent_at, uint32_t now_ms) {
+  if (now_ms - this->outlet_at_ > STALE_MS)
+    this->outlet_ = NAN;
+  if (now_ms - this->room_at_ > STALE_MS)
+    this->room_ = NAN;
+  if (std::isnan(this->outlet_)) {
+    this->passing_ = NAN;
+    this->above_ = false;
+    return;  // the alert keeps its state
+  }
+  if (!air_moving) {
+    this->above_ = false;
+    return;
+  }
+  // Under 300 ppm the room sensor cannot be right: do not divide by it.
+  const float reference = std::isnan(this->room_) ? TYPICAL_ROOM : std::max(300.0f, this->room_);
+  this->passing_ = std::min(100.0f, 100.0f * this->outlet_ / reference);
+  if (this->passing_ < spent_at) {
+    this->above_ = false;
+    if (this->passing_ < spent_at * 0.7f)
+      this->spent_ = false;
+    return;
+  }
+  if (!this->above_) {
+    this->above_ = true;
+    this->above_since_ = now_ms;
+  }
+  if (now_ms - this->above_since_ >= CONFIRM_MS)
+    this->spent_ = true;
+}
+
+void ValveControl::feed_ph(float ph, uint32_t now_ms) {
+  if (!(ph >= 6.0f && ph <= 10.0f))
+    return;  // NAN, or a probe out of the water
+  this->ph_ = ph;
+  this->ph_at_ = now_ms;
+}
+
+float ValveControl::update(uint32_t now_ms) {
+  if (now_ms - this->ph_at_ > PH_TIMEOUT_MS)
+    this->ph_ = NAN;
+  float want = 100.0f;
+  if (!this->automatic) {
+    want = this->manual;
+  } else if (!std::isnan(this->ph_)) {
+    want = 100.0f * (this->ph_ - this->ph_max) / std::max(0.01f, this->band);
+  }
+  want = std::min(100.0f, std::max(0.0f, want));
+  const bool end = (want == 0.0f || want == 100.0f) && want != this->opening_;
+  if (!this->automatic || end || std::fabs(want - this->opening_) >= STEP)
+    this->opening_ = want;
+  return this->opening_;
+}
+
 }  // namespace co2scrub

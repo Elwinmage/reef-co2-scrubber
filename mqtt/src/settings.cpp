@@ -57,6 +57,16 @@ void Settings::to_json(JsonObject o) const {
   o["contact_inverted"] = this->contact_inverted;
   o["led_inverted"] = this->led_inverted;
   o["flow_min"] = this->flow_min;
+  o["camera_on"] = this->camera_on;
+  o["co2_outlet"] = this->co2_outlet;
+  o["co2_room"] = this->co2_room;
+  o["co2_spent_at"] = this->co2_spent_at;
+  o["valve_on"] = this->valve_on;
+  o["valve_inverted"] = this->valve_inverted;
+  o["valve_auto"] = this->valve_auto;
+  o["valve_manual"] = this->valve_manual;
+  o["ph_max"] = roundf(this->ph_max * 100) / 100.0;
+  o["ph_band"] = roundf(this->ph_band * 100) / 100.0;
 }
 
 const char *Settings::from_json(JsonObjectConst o) {
@@ -91,7 +101,9 @@ const char *Settings::from_json(JsonObjectConst o) {
   };
   if (!number("mqtt_port", n.mqtt_port, 1, 65535) || !number("interval_min", n.interval_min, 5, 1440) ||
       !number("replace_at", n.replace_at, 10, 100) || !number("exposure", n.exposure, 1, 1200) ||
-      !number("gain", n.gain, 0, 30) || !number("flow_min", n.flow_min, 0, 5000))
+      !number("gain", n.gain, 0, 30) || !number("flow_min", n.flow_min, 0, 5000) ||
+      !number("co2_spent_at", n.co2_spent_at, 10, 100) || !number("valve_manual", n.valve_manual, 0, 100) ||
+      !number("ph_max", n.ph_max, 7.79f, 8.61f) || !number("ph_band", n.ph_band, 0.019f, 0.51f))
     return "out_of_range";
   if (!o["rotation"].isNull()) {
     const int v = o["rotation"] | -1;
@@ -109,10 +121,20 @@ const char *Settings::from_json(JsonObjectConst o) {
   }
   if (o["mqtt_on"].is<bool>())
     n.mqtt_on = o["mqtt_on"];
-  if (o["contact_inverted"].is<bool>())
-    n.contact_inverted = o["contact_inverted"];
-  if (o["led_inverted"].is<bool>())
-    n.led_inverted = o["led_inverted"];
+  auto flag = [&o](const char *key, bool &dst) {
+    if (o[key].is<bool>())
+      dst = o[key];
+  };
+  flag("contact_inverted", n.contact_inverted);
+  flag("led_inverted", n.led_inverted);
+  flag("camera_on", n.camera_on);
+  flag("co2_outlet", n.co2_outlet);
+  flag("co2_room", n.co2_room);
+  flag("valve_on", n.valve_on);
+  flag("valve_inverted", n.valve_inverted);
+  flag("valve_auto", n.valve_auto);
+  if (!n.camera_on && !n.co2_outlet)
+    return "no_lime_sensor";
   if (n.mqtt_on && n.mqtt_host.isEmpty())
     return "mqtt_host";
   *this = n;

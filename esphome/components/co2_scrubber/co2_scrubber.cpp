@@ -1,7 +1,10 @@
 #include "co2_scrubber.h"
 
+#ifdef USE_CO2_SCRUBBER_CAMERA
 #include <jpeg_decoder.h>
+#endif
 
+#include <algorithm>
 #include <cmath>
 
 #include "esphome/core/hal.h"
@@ -14,7 +17,9 @@ using namespace co2scrub;
 
 static const char *const TAG = "co2_scrubber";
 static constexpr uint32_t STORE_VERSION = 1;
+#ifdef USE_CO2_SCRUBBER_CAMERA
 static constexpr uint32_t PHOTO_TIMEOUT_MS = 10000;
+#endif
 
 void CO2Scrubber::setup() {
   // The select may have been restored before this: keep its choice.
@@ -27,18 +32,23 @@ void CO2Scrubber::setup() {
     this->flow_.zero = s.flow_zero;
     this->trap_.restore(s.trap_alert);
   }
-  this->camera_->add_listener(this);
   this->publish_usage_();
   if (this->trap_full_binary_sensor_ != nullptr)
     this->trap_full_binary_sensor_->publish_initial_state(this->trap_.active());
   if (this->flow_low_binary_sensor_ != nullptr)
     this->flow_low_binary_sensor_->publish_initial_state(false);
   this->set_interval("second", 1000, [this]() { this->every_second_(); });
+#ifdef USE_CO2_SCRUBBER_CAMERA
+  this->camera_->add_listener(this);
   this->set_timeout("first", 20000, [this]() { this->measure(); });
   this->set_interval("measure", this->interval_, [this]() { this->measure(); });
+#endif
 }
 
 void CO2Scrubber::dump_config() {
+#ifndef USE_CO2_SCRUBBER_CAMERA
+  ESP_LOGCONFIG(TAG, "CO2 scrubber, without camera");
+#else
   ESP_LOGCONFIG(TAG,
                 "CO2 scrubber:\n"
                 "  Measure interval: %u min\n"
@@ -46,8 +56,23 @@ void CO2Scrubber::dump_config() {
                 "  Spent colour learnt: %s",
                 static_cast<unsigned>(this->interval_ / 60000), YESNO(this->cal_.has_fresh),
                 YESNO(this->cal_.has_used));
+#endif
 }
 
+void CO2Scrubber::refill() {
+#ifdef USE_CO2_SCRUBBER_CAMERA
+  this->ask_(JOB_FRESH);
+#else
+  this->usage_.refill();
+  this->running_s_ = 0;
+  this->save_();
+  this->publish_usage_();
+#endif
+}
+
+#ifndef USE_CO2_SCRUBBER_CAMERA
+void CO2Scrubber::ask_(Job job) { ESP_LOGW(TAG, "No camera in this configuration"); }
+#else
 void CO2Scrubber::ask_(Job job) {
   // Learning wins over a routine measure that would be running.
   if (this->job_ != JOB_NONE && job == JOB_MEASURE)
@@ -137,6 +162,15 @@ void CO2Scrubber::process_(camera::CameraImage &image) {
   }
   this->finish_("ok");
 }
+#endif  // USE_CO2_SCRUBBER_CAMERA
+
+bool CO2Scrubber::spent_now_() const {
+  return (this->cal_.has_fresh && this->usage_.held >= this->replace_at_) || this->co2_.spent();
+}
+
+void CO2Scrubber::feed_co2_outlet(float ppm) { this->co2_.feed_outlet(ppm, millis()); }
+void CO2Scrubber::feed_co2_room(float ppm) { this->co2_.feed_room(ppm, millis()); }
+void CO2Scrubber::feed_ph(float ph) { this->valve_.feed_ph(ph, millis()); }
 
 void CO2Scrubber::finish_(const char *status) {
   ESP_LOGI(TAG, "Measure: %s, reading %.1f %%, kept %.1f %%", status, this->wear_.valid ? this->wear_.percent : NAN,
@@ -159,7 +193,8 @@ void CO2Scrubber::publish_usage_() {
   if (this->running_time_sensor_ != nullptr)
     this->running_time_sensor_->publish_state(this->usage_.hours);
   if (this->spent_binary_sensor_ != nullptr)
-    this->spent_binary_sensor_->publish_state(known && this->usage_.held >= this->replace_at_);
+    this->spent_binary_sensor_->publish_state(this->spent_now_());
+  this->spent_sent_ = this->spent_now_();
   if (this->profile_text_sensor_ != nullptr && this->wear_.valid) {
     char digits[ROWS + 1] = {};
     for (int r = 0; r < ROWS; r++)
@@ -228,6 +263,21 @@ void CO2Scrubber::every_second_() {
     if (this->trap_full_binary_sensor_ != nullptr)
       this->trap_full_binary_sensor_->publish_state(full);
     this->save_();
+  }
+  this->co2_.update(!low, this->co2_spent_at_, now);
+  const float passing = roundf(this->co2_.passing());
+  if (passing != this->sent_passing_ && !(std::isnan(passing) && std::isnan(this->sent_passing_))) {
+    this->sent_passing_ = passing;
+    if (this->co2_passing_sensor_ != nullptr)
+      this->co2_passing_sensor_->publish_state(passing);
+  }
+  if (this->spent_now_() != this->spent_sent_)
+    this->publish_usage_();
+  const float opening = this->valve_.update(now);
+  if (opening != this->sent_opening_) {
+    this->sent_opening_ = opening;
+    if (this->valve_opening_sensor_ != nullptr)
+      this->valve_opening_sensor_->publish_state(opening);
   }
   // The product only wears while air goes through it.
   if (!low && ++this->running_s_ >= 3600) {

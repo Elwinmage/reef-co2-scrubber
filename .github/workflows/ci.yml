@@ -53,6 +53,7 @@ jobs:
       - run: pip install esphome
       - run: cp esphome/secrets.example.yaml esphome/secrets.yaml
       - run: esphome compile esphome/scrubber-local.yaml
+      - run: esphome compile esphome/scrubber-co2.yaml
 
   cad:
     runs-on: ubuntu-latest

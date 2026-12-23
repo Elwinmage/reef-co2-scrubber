@@ -26,6 +26,17 @@ struct Settings {
   bool contact_inverted{false};
   bool led_inverted{false};  // relay boards are often active low
   float flow_min{200};
+  // options: the soda lime is watched by the camera, a CO2 sensor or both
+  bool camera_on{true};
+  bool co2_outlet{false};     // SCD41 after the soda lime
+  bool co2_room{false};       // SCD41 in the room; with both, a TCA9548A is needed
+  uint8_t co2_spent_at{50};   // % of the room CO2
+  bool valve_on{false};       // fresh air valve
+  bool valve_inverted{false};
+  bool valve_auto{true};
+  float valve_manual{100};
+  float ph_max{8.30f};
+  float ph_band{0.10f};
 
   void load();
   void save() const;

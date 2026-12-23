@@ -122,6 +122,7 @@ The air of the skimmer cup goes back through the soda lime instead of being rele
 - **Water trap** beside the reactor: the float switch warns, then closes the outlet; a drain screw empties it.
 - **Camera box** (ESP32-S3) that estimates how much soda lime is used from its colour, and an air flow sensor.
 - **Two firmwares**: MQTT with a local calibration page, or ESPHome. The Lovelace card works with both.
+- **Options**: camera, SCD41 CO₂ sensor after the soda lime, or both; a second SCD41 in the room; a servo pinch valve that meters the fresh air from the pH of the tank.
 
 | Lovelace card | Page of the MQTT firmware |
 |:---:|:---:|

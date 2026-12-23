@@ -22,6 +22,13 @@ TRAP_Z = COL_Z + COL_H + P.RIM_H
 ARM_X0, ARM_T = 84.0, 10.0         # inner face and thickness of the camera arm
 ARM_HOLES = (38.0, 54.0)
 
+# clip of the skimmer silencer (fresh air inlet), on the side opposite to the trap
+SIL_D = 50.0                       # outside diameter of the silencer body, at its lower end
+SIL_LEN = 90.0                     # body length, estimated on a photo: drawing only
+SIL_CLIP = dict(AXIS=36.0, CLIP_RI=SIL_D / 2 + 0.2, CLIP_T=3.0, CLIP_H=25.0, CLIP_OPEN=60.0,
+                LIP_R=5.0, STEM_HALF=22.0, SCREW_Y=12.0, SCREW_D=5.5)
+SIL_LEDGE_T, SIL_LEDGE_W = 3.0, 4.0  # inner ledge that carries the silencer; open below for its hose
+
 # venturi
 V_UP, V_TH = 10.0, 6.0             # upstream and throat diameters
 V_LEN = 53.5
@@ -65,7 +72,7 @@ def along_x(w, x, y, z):
 
 
 def collar(side):
-    """Half collar; side=1 carries the trap clip and the camera arm, side=-1 is plain."""
+    """Half collar; side=1 carries the trap clip and the camera arm, side=-1 the silencer clip."""
     ro, h = COL_RI + COL_T, COL_H
     c = cyl(ro, h)
     for s in (1, -1):
@@ -73,6 +80,8 @@ def collar(side):
         c = c.union(box(-9, 9, y0, y1, 0, h))
     if side > 0:
         c = c.union(box(60, COL_X, -28, 28, 0, h)).union(box(40, ARM_X0, 0, 63, 0, h))
+    else:
+        c = c.union(box(-COL_X, -60, -SIL_CLIP["STEM_HALF"], SIL_CLIP["STEM_HALF"], 0, h))
     c = c.cut(cyl(COL_RI, h))
     c = c.intersect(box(0.5, 200, -200, 200, -1, 99) if side > 0 else box(-200, -0.5, -200, 200, -1, 99))
     for s in (1, -1):
@@ -84,7 +93,41 @@ def collar(side):
         for y in ARM_HOLES:                                       # M4 to the arm
             c = c.cut(along_x(cyl(2.2, 80), 30, y, h / 2))
             c = c.cut(along_x(hexa(7.3, 60), ARM_X0 - 7 - 60, y, h / 2))
+    else:
+        for y in (SIL_CLIP["SCREW_Y"], -SIL_CLIP["SCREW_Y"]):     # M5 to the silencer clip
+            c = c.cut(along_x(cyl(2.75, 60), -110, y, h / 2))
+            c = c.cut(along_x(hexa(8.3, 40), -COL_X + 7, y, h / 2))
     return c
+
+
+def silencer_clip():
+    """Horseshoe clip for the silencer, after the one of the skimmer: a ledge carries it from below."""
+    keep = {k: getattr(Q, k) for k in SIL_CLIP}
+    for k, v in SIL_CLIP.items():
+        setattr(Q, k, v)
+    try:
+        c = Q.clip()
+    finally:
+        for k, v in keep.items():
+            setattr(Q, k, v)
+    ax, ri = SIL_CLIP["AXIS"], SIL_CLIP["CLIP_RI"]
+    a = math.radians(SIL_CLIP["CLIP_OPEN"])
+    r_in = ri - SIL_LEDGE_W
+    ledge = R.ring(ri + 1, r_in, SIL_LEDGE_T).cut(box(0, 99, -r_in, r_in, -1, 9))
+    ledge = ledge.cut(box(ri * math.cos(a), 99, -99, 99, -1, 9))
+    return c.union(ledge.translate((ax, 0, 0)))
+
+
+def silencer():
+    """Bought part, drawn from photos: (name, shape, colour), lower face of the body on z=0."""
+    r, n = SIL_D / 2, SIL_LEN
+    red = (.80, .10, .16)
+    body = cyl(r, n).cut(cyl(r - 1.5, n, 2)).cut(cyl(4, 9, -1).translate((8, 0, 0)))
+    cap = cyl(r + 3, 5, n).union(cyl(12, n - 15, 15)).cut(cyl(10, n - 20, 14))
+    for s in (1, -1):
+        cap = cap.union(cyl(2.5, 9, n + 4).translate((0, s * 19, 0)))
+    nip = cyl(6, 18, -18).cut(cyl(4.5, 30, -25)).translate((8, 0, 0))
+    return [("sil_corps", body, (.80, .88, .93)), ("sil_rouge", cap, red), ("sil_embout", nip, (.12, .13, .15))]
 
 
 def arm(dist):
@@ -186,6 +229,7 @@ def build():
         "25_platine_orientable": bracket(),
         "26_boitier_camera": cam_box(),
         "27_couvercle_camera": cover(),
+        "28_clip_silencieux_D50": silencer_clip(),
     }
     for n, d in LENS.items():
         out[f"24_bras_{n}"] = u(arm(d).rotate((0, 0, 0), (0, 1, 0), 90))
@@ -198,6 +242,10 @@ def placed(lens="grand_angle_120", lift=0.0):
     res = [("collier_a", collar(1).translate((0, 0, COL_Z)), org),
            ("collier_b", collar(-1).translate((0, 0, COL_Z)), org),
            ("clip_piege", P.wall_clip().translate((COL_X, 0, COL_Z)), grn)]
+    left = lambda w: w.rotate((0, 0, 0), (0, 0, 1), 180).translate((-COL_X, 0, COL_Z))
+    res.append(("clip_silencieux", left(silencer_clip()), grn))
+    for n, w, c in silencer():
+        res.append((n, left(w.translate((SIL_CLIP["AXIS"], 0, SIL_LEDGE_T))), c))
     tr = lambda w: w.rotate((0, 0, 0), (0, 0, 1), 90).translate((TRAP_X, 0, TRAP_Z))
     soc = flip(Q.socket_screwed()).translate((0, 0, Q.BODY_L + R.HEX_AF / 2 - Q.BODY_R + R.HEX_T))
     res += [("tete", tr(F.head()), (.2, .55, .5)), ("cuve", tr(P.bowl()), (.7, .85, .95)),

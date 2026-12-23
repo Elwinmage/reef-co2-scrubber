@@ -126,6 +126,7 @@ L'air du godet de l'écumeur repasse dans la chaux sodée au lieu de partir dans
 - **Piège à eau** à côté du réacteur : l'interrupteur à flotteur prévient, puis bouche la sortie ; une vis de purge le vide.
 - **Boîtier caméra** (ESP32-S3) qui estime l'usure de la chaux d'après sa couleur, et capteur de débit d'air.
 - **Deux firmwares** : MQTT avec page d'étalonnage locale, ou ESPHome. La carte Lovelace marche avec les deux.
+- **Options** : caméra, capteur de CO₂ SCD41 après la chaux, ou les deux ; un second SCD41 dans la pièce ; une pince à servo qui dose l'air neuf d'après le pH du bac.
 
 | Carte Lovelace | Page du firmware MQTT |
 |:---:|:---:|

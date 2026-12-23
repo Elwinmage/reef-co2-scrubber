@@ -31,33 +31,49 @@ FONTS = ("/usr/share/fonts/opentype/inter/Inter-{}.otf", "/usr/share/fonts/truet
 PARTS = [  # group, then (part, short name fr, en)
     ("reactor", [("01_base_collee", "Base", "Base"), ("04_grille_basse", "Grille basse", "Lower grid"),
                  ("05_grille_haute_poignee", "Grille haute", "Upper grid"), ("02_collerette_collee", "Collerette", "Collar"),
-                 ("03_couvercle", "Couvercle", "Lid")]),
+                 ("03_couvercle", "Couvercle", "Lid"), ("08_bouchon", "Bouchon", "Plug")]),
     ("connect", [("10_prise_vissee_reacteur", "Prise vissée ×4", "Screwed socket ×4"), ("11_prise_tuyau_ecumeur", "Prise tuyau ×2", "Hose socket ×2"),
                  ("12_fiche_tuyau_9_12", "Fiche ×6", "Plug ×6"), ("13_capuchon_etanche", "Capuchon ×2", "Cap ×2"),
                  ("07_embout_tuyau_ext12", "Embout d'air neuf", "Fresh air barb")]),
     ("wall", [("14_clip_mural_D150", "Clip mural ×2", "Wall clip ×2"), ("15_console_murale", "Console", "Bracket"),
               ("21_collier_cote_piege", "Collier, côté piège", "Collar, trap side"), ("22_collier_arriere", "Collier arrière", "Rear collar"),
-              ("20_piege_clip_mural_D107", "Clip du piège", "Trap clip")]),
+              ("20_piege_clip_mural_D107", "Clip du piège", "Trap clip"), ("28_clip_silencieux_D50", "Clip silencieux", "Silencer clip")]),
     ("trap", [("16c_piege_tete_flotteur_inox", "Tête", "Head"), ("switch", "Flotteur inox (acheté)", "Float switch (bought)"),
               ("17_piege_cuve", "Cuve", "Bowl"), ("19_piege_vis_de_purge", "Vis de purge", "Drain screw"),
               ("23_bloc_debit_venturi", "Bloc débit", "Flow block")]),
+    ("air", [("29_bloc_sortie_air_neuf", "Bloc de sortie", "Outlet block"), ("30_couvercle_capteur", "Couvercle du capteur", "Sensor cover"),
+             ("31_pince_corps_SG90", "Pince", "Pinch valve"), ("servo", "Servo SG90 (acheté)", "SG90 servo (bought)"), ("32_pince_came", "Came", "Cam"),
+             ("33_boitier_piece", "Boîtier de pièce", "Room box"), ("34_boitier_piece_couvercle", "Son couvercle", "Its cover")]),
+    ("rings", [("joint_155", "155 × 4 : couvercle", "155 × 4: lid"), ("joint_105", "105 × 3 : piège à eau", "105 × 3: water trap"),
+               ("joint_27", "27 × 3 : flotteur", "27 × 3: float"), ("joint_22", "22 × 2,5 : sous chaque pièce vissée ×8", "22 × 2.5: under each screwed part ×8"),
+               ("joint_10", "10 × 2,5 : raccords et purge ×18", "10 × 2.5: connectors and drain ×18"), ("joint_8", "8 × 1,5 : tige du flotteur", "8 × 1.5: float stem")]),
     ("watch", [("24_bras_grand_angle_120", "Bras", "Arm"), ("25_platine_orientable", "Platine", "Hinge plate"),
                ("26_boitier_camera", "Boîtier caméra", "Camera box"), ("27_couvercle_camera", "Couvercle", "Cover")]),
 ]
 TXT = {
     "title": ("Réacteur à chaux sodée en circuit fermé", "Recirculating soda lime CO2 scrubber"),
-    "reactor": ("Pièces 1/5 : le réacteur", "Parts 1/5: the reactor"),
-    "connect": ("Pièces 2/5 : les raccords rapides", "Parts 2/5: the quick connectors"),
-    "wall": ("Pièces 3/5 : les fixations", "Parts 3/5: the mounts"),
-    "trap": ("Pièces 4/5 : le piège à eau et le débit", "Parts 4/5: the water trap and the flow block"),
-    "watch": ("Pièces 5/5 : la caméra", "Parts 5/5: the camera"),
+    "reactor": ("Pièces 1/7 : le réacteur", "Parts 1/7: the reactor"),
+    "connect": ("Pièces 2/7 : les raccords rapides", "Parts 2/7: the quick connectors"),
+    "wall": ("Pièces 3/7 : les fixations", "Parts 3/7: the mounts"),
+    "trap": ("Pièces 4/7 : le piège à eau et le débit", "Parts 4/7: the water trap and the flow block"),
+    "watch": ("Pièces 7/7 : la caméra (option)", "Parts 7/7: the camera (option)"),
+    "rings": ("Pièces 6/7 : les joints toriques", "Parts 6/7: the O-rings"),
+    "aj": ("Joint torique 155 × 4 entre la collerette et le couvercle", "155 × 4 O-ring between the collar and the lid"),
+    "air": ("Pièces 5/7 : l'air neuf et le CO₂ (options)", "Parts 5/7: fresh air and CO₂ (options)"),
     "a1": ("Base et collerette collées sur le tube", "Base and collar glued on the tube"),
     "a2": ("Chaux sodée, grille haute, couvercle vissé", "Soda lime, upper grid, screwed lid"),
     "a3": ("Console et clips au mur, puis le réacteur se clipse", "Bracket and clips on the wall, then the reactor snaps in"),
     "a4": ("Le collier se pose sur la base et porte le clip du piège", "The collar sits on the base and holds the trap clip"),
+    "a4b": ("En face, un clip tient le silencieux de l'écumeur (air neuf)", "Opposite, a clip holds the skimmer silencer (fresh air)"),
     "a5": ("Piège à eau : flotteur, cuve, vis de purge", "Water trap: float, bowl, drain screw"),
-    "a6": ("Bloc débit, bras et caméra", "Flow block, arm and camera"),
+    "a6": ("Bloc débit, puis la caméra en option", "Flow block, then the optional camera"),
     "a7": ("Raccords rapides, puis les tuyaux", "Quick connectors, then the hoses"),
+    "a8": ("Bloc de sortie : l'air neuf arrive ici, capteur de CO₂ en option", "Outlet block: fresh air comes in here, optional CO₂ sensor"),
+    "a9": ("Option : une pince à servo règle l'air neuf", "Option: a servo pinch valve sets the fresh air"),
+    "p1": ("Le pH monte : la vanne laisse entrer de l'air neuf", "The pH rises: the valve lets fresh air in"),
+    "p2": ("Le pH redescend : elle se referme", "The pH comes down: it closes again"),
+    "ph0": ("pH 8,28", "pH 8.28"), "ph1": ("pH 8,33", "pH 8.33"), "ph2": ("pH 8,37", "pH 8.37"),
+    "ak": ("Raccord rapide en coupe : deux joints toriques 10 × 2,5 sur la fiche", "Quick connector, cut open: two 10 × 2.5 O-rings on the plug"),
     "turn": ("Vue à 360°", "360° view"),
     "loop": ("L'air de l'écumeur tourne en boucle dans la chaux", "The skimmer air loops through the soda lime"),
     "w1": ("Alerte 1 : le piège à eau se remplit", "Alert 1: the water trap fills up"),
@@ -79,7 +95,7 @@ NOTES = {  # same words as the blueprint in homeassistant/
 }
 
 # ------------------------------------------------------------------ timeline (seconds)
-SCENES = [("title", 3.0), ("parts", 17.5), ("build", 31.0), ("turn", 9.0), ("loop", 5.5), ("water", 12.5), ("flow", 9.5), ("lime", 13.0), ("end", 3.0)]
+SCENES = [("title", 3.0), ("parts", 25.0), ("build", 50.5), ("turn", 9.0), ("loop", 5.5), ("water", 12.5), ("flow", 9.5), ("lime", 13.0), ("ph", 10.0), ("end", 3.0)]
 START, _t = {}, 0.0
 for _n, _d in SCENES:
     START[_n] = _t
@@ -127,7 +143,7 @@ def cut_half(w, up):
 
 def load_meshes(work):
     cache = work / "meshes.pkl"
-    newest = max(p.stat().st_mtime for p in (ROOT / "cad/src").glob("*.py"))
+    newest = max(p.stat().st_mtime for p in [pathlib.Path(__file__), *(ROOT / "cad/src").glob("*.py")])
     if cache.exists() and cache.stat().st_mtime > newest:
         return pickle.loads(cache.read_bytes())
     import cadquery as cq
@@ -145,6 +161,37 @@ def load_meshes(work):
     out["asm"]["fiche_e"] = (*tess(tr(plg.translate((F.X_IN, 0, P.PLATE_T)))), grey)
     foam = R.ring(49.5, 20.5, 10, -36).cut(R.cyl(24.3, 60, -60).translate((F.X_SW, 0, 0)))
     out["asm"]["mousse"] = (*tess(tr(foam)), (.30, .31, .36))
+    # O-rings, each one in the groove of the part that carries it
+    ring = lambda d, cs, z=0.0: cq.Workplane(obj=cq.Solid.makeTorus((d + cs) / 2, cs / 2)).translate((0, 0, z))
+    face = ring(R.FO_ID, 2.5, R.FO_D - 1.25)
+    port = lambda ang: (face.rotate((0, 0, 0), (0, 1, 0), 90).translate((R.PORT_FACE, 0, R.PORT_Z)).rotate((0, 0, 0), (0, 0, 1), ang + 90))
+    pair = ring(Q.OR_FLOOR, 2.5, Q.OR_Z[0] + 1.7).union(ring(Q.OR_FLOOR, 2.5, Q.OR_Z[1] + 1.7))
+    pair = pair.translate((0, 0, -1.2)).rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, zf))
+    zt = B.Z_TOP
+    seal = ring(P.SEAL_ID, 3, P.SEAL_D - 1.5)
+    drain = ring(P.V_FLOOR, 2.5, 23.5).union(ring(P.V_FLOOR, 2.5, 42.0))
+    rings = {"joint_155": ring(R.GROOVE_ID, 4, zt - R.LID_T + R.GROOVE_D - 2), "j_bloc": face.translate((0, 0, zt)),
+             "j_prise_h": face.translate((0, 0, zt + B.A.B_L)), "j_embout": B.A.along(face, "-x", (-B.A.B_PORT_X, 0, zt + B.A.B_PORT_Z)),
+             "j_prise_0": port(R.PORT_ANGLES[0]), "j_bouchon": port(R.PORT_ANGLES[1]), "j_fiche_h": pair.translate((0, 0, zt + B.A.B_L)),
+             "j_fiche_0": pair.rotate((0, 0, 0), (0, 1, 0), 90).translate((R.PORT_FACE, 0, R.PORT_Z)).rotate((0, 0, 0), (0, 0, 1), R.PORT_ANGLES[0] + 90),
+             "j_venturi": tr(face.translate((F.X_OUT, 0, P.PLATE_T))), "j_prise_s": tr(face.translate((F.X_OUT, 0, P.PLATE_T + S.V_LEN))),
+             "j_prise_e": tr(face.translate((F.X_IN, 0, P.PLATE_T))), "j_fiche_s": tr(pair.translate((F.X_OUT, 0, P.PLATE_T + S.V_LEN))),
+             "j_fiche_e": tr(pair.translate((F.X_IN, 0, P.PLATE_T))), "joint_105": tr(seal), "j_purge": tr(drain.translate((0, 0, P.Z_DRAIN)))}
+    black = (.09, .09, .10)
+    # the upper connector cut open: only the half behind the section is kept
+    import trimesh
+    out["conn"] = {}
+    slab = trimesh.creation.box(extents=[400, 200, 2000])
+    slab.apply_translation([0, -100, 0])
+    soc = Q.socket_screwed().rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, zf))
+    for n, w, c in (("prise", soc, (.8, .3, .25)), ("fiche", plg, (.55, .57, .62)), ("joints", pair, black), ("joint_22", face, black)):
+        m = trimesh.Trimesh(*tess(w.translate((0, 0, zt + B.A.B_L)), .03, .15))
+        m.merge_vertices()
+        m = trimesh.boolean.intersection([m, slab], engine="manifold")
+        out["conn"][n] = (np.asarray(m.vertices, np.float32), np.asarray(m.faces), c)
+    out["conn_z"] = float(zt + B.A.B_L)
+    for n, w in rings.items():
+        out["asm"][n] = (*tess(w), black)
     # bolts of the lid
     zc = out["asm"]["reacteur_couvercle"][0][:, 2].max()
     nuts = cq.Workplane("XY")
@@ -166,21 +213,24 @@ def load_meshes(work):
         w = w.rotate((0, 0, 0), (0, 1, 0), 180).translate((0, -S.MOUNT_Y, S.PIV + 5 + 3 + S.BOX_D + S.FRONT))
         w = w.rotate((0, 0, 0), (1, 0, 0), 90).rotate((0, 0, 0), (0, 0, 1), 180)
         out["asm"][n] = (*tess(w.rotate((0, 0, 0), (0, 0, 1), yaw - 90).translate((S.PIV_X, f, S.COL_Z + S.TONGUE_Z))), c)
-    for n, w in (("tete", F.head()), ("cuve", P.bowl()), ("mousse", foam), ("venturi", S.venturi().translate((F.X_OUT, 0, P.PLATE_T)))):
+    for n, w in (("tete", F.head()), ("cuve", P.bowl()), ("mousse", foam), ("venturi", S.venturi().translate((F.X_OUT, 0, P.PLATE_T))), ("joint_105", seal)):
         out["cut"][n] = (*cut_half(w, trap), out["asm"][n][2])
     allp = B.parts()
     sw = None
     for n, w in F.switch():
         sw = w if sw is None else sw.union(w)
+    for n, d, cs in (("155", 155, 4), ("105", 105, 3), ("27", 27, 3), ("22", 22, 2.5), ("10", 10, 2.5), ("8", 8, 1.5)):
+        allp["joint_" + n] = ring(d, cs)
+    allp["servo"] = B.A.servo()
     allp["switch"] = sw.translate((-F.X_SW, 0, 90))
-    cols = {"reactor": (.16, .37, .62), "connect": (.8, .32, .26), "wall": (.45, .6, .3), "trap": (.2, .55, .5), "watch": (.32, .36, .42)}
+    cols = {"reactor": (.16, .37, .62), "connect": (.8, .32, .26), "wall": (.45, .6, .3), "trap": (.2, .55, .5), "air": (.16, .37, .62), "rings": black, "watch": (.32, .36, .42)}
     for g, lst in PARTS:
         for n, *_ in lst:
             v, t = tess(allp[n])
             c = (v.max(0) + v.min(0)) / 2
             v = v - np.array([c[0], c[1], v[:, 2].min()], np.float32)
-            out["parts"][n] = (v, t, (.72, .75, .78) if n == "switch" else (.9, .58, .18) if n.startswith(("24", "04", "05", "21", "22")) else cols[g])
-    out["meta"] = {"lift": F.LIFT, "trap": trap}
+            out["parts"][n] = (v, t, (.72, .75, .78) if n == "switch" else (.12, .28, .75) if n == "servo" else (.8, .32, .26) if n.startswith("32") else (.9, .58, .18) if n.startswith(("24", "04", "05", "21", "22", "31")) else cols[g])
+    out["meta"] = {"lift": F.LIFT, "trap": trap, "cam": (*B.A.VALVE_POS, -Q.AXIS + B.A.V_WALL), "travel": B.A.CAM_TRAVEL}
     cache.write_bytes(pickle.dumps(out))
     return out
 
@@ -203,12 +253,20 @@ def card_states():
         add(f"u{u}", u, 640, d)
     add("lime", 82, 640, 4, spent=True)
     add("new", 0, 640, None)
+    for v in (0, 15, 30, 50, 70):
+        add(f"v{v}", 4, 640 - 2 * v, 52)
     return s
+
+
+def with_options(st, valve):
+    """The card of a device with its CO2 sensors and its valve."""
+    return st | {"sensor.scrubber_co2_outlet": 58, "sensor.scrubber_co2_room": 830, "sensor.scrubber_co2_passing": 7,
+                 "sensor.scrubber_fresh_air_valve": valve, "switch.scrubber_automatic_valve": "on"}
 
 
 def shoot_cards(work):
     stamp = work / "cards.txt"
-    key = str((ROOT / "lovelace/co2-scrubber-card.js").stat().st_mtime) + json.dumps(NOTES) + "v4"
+    key = str((ROOT / "lovelace/co2-scrubber-card.js").stat().st_mtime) + json.dumps(NOTES) + "v6"
     if stamp.exists() and stamp.read_text() == key:
         return
     from playwright.sync_api import sync_playwright
@@ -225,6 +283,8 @@ def shoot_cards(work):
                                  "sensor.scrubber_lime_days_left": "unknown" if v["days"] is None else v["days"], "sensor.scrubber_lime_profile": v["profile"],
                                  "binary_sensor.scrubber_trap_full": "on" if v["trap"] else "off", "binary_sensor.scrubber_air_flow_low": "on" if v["low"] else "off",
                                  "binary_sensor.scrubber_lime_spent": "on" if v["spent"] else "off"}
+                if k[0] == "v":
+                    st = with_options(st, int(k[1:]))
                 g.evaluate(SETUP, [st, "", lang, "", {"device": "d1", "show_photo": False}])
                 g.wait_for_timeout(120)
                 g.locator("co2-scrubber-card").screenshot(path=str(work / f"card_{k}_{lang}.png"))
@@ -316,6 +376,7 @@ class Stage:
         for n in ("reacteur_tube",):
             self.a[n].GetProperty().SetColor(.80, .90, .96)
         self.cut = {n: self.actor(v, t, c) for n, (v, t, c) in meshes["cut"].items()}
+        self.conn = {n: self.actor(v, t, c) for n, (v, t, c) in meshes["conn"].items()}
         self.p = {n: self.actor(v, t, c) for n, (v, t, c) in meshes["parts"].items()}
         self.wall = self.actor(*self.box((-1400, 1500, -112, -103, -900, 1200)), (.885, .878, .85))
         self.wall.GetProperty().LightingOff()
@@ -338,7 +399,7 @@ class Stage:
             d.GetProperty().SetAmbient(.45)
             self.ren.AddActor(d)
             self.dots.append(d)
-        self.every = [*self.a.values(), *self.cut.values(), *self.p.values(), self.wall, self.lime, self.water, *self.hose, *self.skim, *self.dots]
+        self.every = [*self.a.values(), *self.cut.values(), *self.conn.values(), *self.p.values(), self.wall, self.lime, self.water, *self.hose, *self.skim, *self.dots]
 
     def poly(self, v, t):
         from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
@@ -488,8 +549,8 @@ class Stage:
         self.path = {
             "cup": self.spline([(470, 10, 262), (470, 10, 300), (400, 20, 345), (260, 34, 340), (170, 34, 270), (162, 34, 225), (162, 34, 190)]),
             "link": self.spline([(162, -32, 245), (162, -32, 275), (185, 10, 320), (232, 100, 250), (225, 190, 120), (150, 220, 40), tuple(e0 + inl * 25), tuple(e0)]),
-            "back": self.spline([(0, 0, 432), (0, 0, 465), (80, 5, 520), (280, 10, 520), (480, 60, 420), (545, 90, 200), (530, 70, 30), (500, 45, -60)]),
-            "fresh": self.spline([tuple(np.array([0, 0, 22.0]) + np.array([-inl[0], inl[1], 0]) * r + np.array([0, 0, z])) for r, z in ((160, 0), (185, 0), (235, -8), (290, -30))]),
+            "back": self.spline([(0, 0, 504), (0, 0, 537), (80, 5, 590), (280, 10, 585), (480, 60, 450), (545, 90, 200), (530, 70, 30), (500, 45, -60)]),
+            "fresh": self.spline([(-66, 0, 410), (-105, -8, 409), (-175, -45, 375), (-209.8, -64, 300), (-209.8, -64, 250), (-209.8, -64, 200), (-207, -62, 110), (-178, -36, 30), (-146, -8, 18), (-134, 0, 64)]),
         }
         self.hose, self.hose_m, self.hose_state = [], [], {}
         for _ in self.path:
@@ -503,11 +564,11 @@ class Stage:
             self.hose.append(h)
             self.hose_m.append(mp)
 
-    def set_hoses(self, grow, pinch=0.0, names=None):
+    def set_hoses(self, grow, pinch=0.0, names=None, valve=1.0):
         for i, (n, p) in enumerate(self.path.items()):
             on = grow > 0.01 and (names is None or n in names)
             self.hose[i].SetVisibility(on)
-            st = (round(grow, 3), round(pinch, 3) if n == "link" else 0)
+            st = (round(grow, 3), round(pinch, 3) if n == "link" else round(valve, 3) if n == "fresh" else 0)
             if not on or self.hose_state.get(n) == st:
                 continue
             self.hose_state[n] = st
@@ -520,7 +581,7 @@ class Stage:
             for j in range(k):
                 pts.InsertNextPoint(*p[j])
                 line.InsertCellPoint(j)
-                rad.InsertNextValue(6.0 * (1 - (.72 * pinch * math.exp(-((j - 92) / 4.0) ** 2) if n == "link" else 0)))
+                rad.InsertNextValue(6.0 * (1 - (.72 * pinch * math.exp(-((j - 92) / 4.0) ** 2) if n == "link" else .7 * (1 - valve) * math.exp(-((p[j][2] - 250) / 9) ** 2) if n == "fresh" and p[j][0] < -205 else 0)))
             d = self.vtk.vtkPolyData()
             d.SetPoints(pts)
             d.SetLines(line)
@@ -599,14 +660,25 @@ class Stage:
 
 
 TUBE = ["reacteur_" + n for n in ("base", "grille_basse", "tube", "grille_haute", "collerette", "couvercle")] + ["ecrous"]
-CONN = ["reacteur_" + n for n in ("prise_0", "fiche_0", "prise_1", "fiche_1", "prise_h", "fiche_h")]
+CONN = ["reacteur_" + n for n in ("prise_0", "fiche_0", "bouchon", "prise_h", "fiche_h")]
+# O-rings follow the part that carries them
+RIDE = {"joint_155": "reacteur_couvercle", "j_bloc": "bloc", "j_prise_h": "reacteur_prise_h", "j_embout": "embout_air", "j_prise_0": "reacteur_prise_0",
+        "j_bouchon": "reacteur_bouchon", "j_fiche_h": "reacteur_fiche_h", "j_fiche_0": "reacteur_fiche_0", "j_venturi": "venturi", "j_prise_s": "prise_s",
+        "j_prise_e": "prise_e", "j_fiche_s": "fiche_s", "j_fiche_e": "fiche_e", "joint_105": "tete", "j_purge": "purge"}
+BLOCK = ["bloc", "scd_carte", "scd_capteur", "bloc_couvercle", "embout_air"]
+PINCH = ["pince", "servo", "came"]
 MOUNT = ["reacteur_console", "reacteur_clip_bas", "reacteur_clip_haut"]
-SIDE = ["collier_a", "collier_b", "clip_piege"]
+SIL = ["sil_rouge", "sil_embout", "sil_corps"]
+SIDE = ["collier_a", "collier_b", "clip_piege", "clip_silencieux"] + SIL
 SWITCH = ["tige", "circlip", "flotteur", "joint_27x3", "joint_8x1.5"]
 TRAP = ["tete", "mousse", "cuve", "purge"] + SWITCH
 TOP = ["venturi", "prise_s", "prise_e", "fiche_s", "fiche_e"]
 CAM = ["bras", "platine", "boitier", "carte", "module", "objectif", "couvercle"]
-ALPHA = {"reacteur_tube": .13, "cuve": .55}
+ALPHA = {"reacteur_tube": .13, "cuve": .55, "sil_corps": .38}
+JOINT_T, JOINT_D = 7.5, 3.5    # when the O-ring of the lid comes in, and for how long
+SIL_T, SIL_D = 16.3, 4.0       # when the silencer comes in, and for how long
+CONN_T, CONN_D = 27.38, 5.0   # same for the connector cut open, just before the hoses
+AIR_T, AIR_D = 25.5, 7.0       # same for the outlet block and the valve, in the time without the silencer
 
 
 class Film:
@@ -621,7 +693,7 @@ class Film:
             self.s.show(self.s.a[n], pos, ALPHA.get(n, 1.0))
 
     def device(self, front=0.0, trap=True, fill=1.0):
-        self.full(TUBE + CONN + MOUNT + SIDE + TOP + CAM + (TRAP if trap else []))
+        self.full(TUBE + CONN + MOUNT + SIDE + BLOCK + PINCH + TOP + CAM + (TRAP if trap else []))
         self.s.set_lime(fill, front)
         self.s.show(self.s.lime)
 
@@ -630,7 +702,12 @@ class Film:
         s.reset()
         name = [n for n, _ in SCENES if START[n] <= t][-1]
         u = t - START[name]
-        return getattr(self, "do_" + name)(u, dict(SCENES)[name])
+        calls = getattr(self, "do_" + name)(u, dict(SCENES)[name])
+        for ring, part in RIDE.items():
+            r, p = s.a[ring], s.a[part]
+            if p.GetVisibility() and not r.GetVisibility():
+                s.show(r, p.GetPosition(), p.GetProperty().GetOpacity())
+        return calls
 
     def do_title(self, u, d):
         self.device(.35)
@@ -645,7 +722,7 @@ class Film:
         v = u - gi * per
         gap = 22
         size = [s.m["parts"][n][0] for n, *_ in lst]
-        least = {"connect": 66, "wall": 165, "trap": 92, "watch": 120}.get(key, 60)
+        least = {"connect": 66, "wall": 165, "trap": 92, "air": 108, "rings": 118, "watch": 120}.get(key, 60)
         wid = [max(np.hypot(q[:, 0], q[:, 1]).max() * 2, least) for q in size]
         total = sum(wid) + gap * (len(wid) - 1)
         x = -total / 2
@@ -660,11 +737,19 @@ class Film:
             s.show(a, (cx, 0, (1 - e) * 60), e * (1 - ramp(v, per - .25, per)))
             a.SetOrientation(0, 0, -25 + 24 * v + 15 * k)
             px, py = s.project((cx, -np.hypot(size[k][:, 0], size[k][:, 1]).max() * (.75 if key == "watch" else 1), 0))
-            out.append(("label", px, min(py + 16, H - 130), n.split("_")[0] if n != "switch" else "", names, e * (1 - ramp(v, per - .25, per))))
+            out.append(("label", px, min(py + 16, H - 130), n.split("_")[0] if n not in ("switch", "servo") and not n.startswith("joint") else "", names, e * (1 - ramp(v, per - .25, per))))
         return out
 
-    def do_build(self, u, d):
+    def do_build(self, real, d):
         s = self.s
+        j = min(max(real - JOINT_T, 0), JOINT_D)               # time spent on the O-ring of the lid
+        real, d = real - j, d - JOINT_D
+        w = min(max(real - SIL_T, 0), SIL_D)                   # time spent on the silencer
+        u, d = real - w, d - SIL_D - AIR_D - CONN_D
+        v = min(max(u - AIR_T, 0), AIR_D)                      # time spent on the block and the valve
+        u -= v
+        cut = min(max(u - CONN_T, 0), CONN_D)                   # time spent on the connector cut open
+        u -= cut
         off = {}                                               # part -> (offset, alpha)
 
         def fly(names, t0, vec, dur=.9, base=(0, 0, 0)):
@@ -697,16 +782,36 @@ class Film:
         fly(["boitier"], 23.5, (-60, -110, 40), .7)
         fly(["carte", "module", "objectif"], 24.0, (50, 150, 0), .8)
         fly(["couvercle"], 24.6, (50, 170, 0), .8)
-        for k, n in enumerate(("0", "1", "h")):
-            v = {"0": (60, 105, 0), "1": (-60, 105, 0), "h": (0, 0, 120)}[n]
-            fly(["reacteur_prise_" + n], 25.6 + .12 * k, v, .7)
-            fly(["reacteur_fiche_" + n], 26.2 + .12 * k, np.array(v) * 1.3, .7)
+        for k, n in enumerate(("0", "h")):
+            q = {"0": (60, 105, 0), "h": (0, 0, 120)}[n]
+            fly(["reacteur_prise_" + n], 25.6 + .12 * k, q, .7)
+            fly(["reacteur_fiche_" + n], 26.2 + .12 * k, np.array(q) * 1.3, .7)
+        fly(["reacteur_bouchon"], 25.8, (-60, 105, 0), .7)
         for n in "se":
             fly(["prise_" + n], 25.7, (0, 0, 110), .7)
             fly(["fiche_" + n], 26.4, (0, 0, 140), .7)
+        if j > 0:
+            off["joint_155"] = (g + np.array([0, 0, 150.0]) * (1 - ramp(j, .8, 2.2)), ramp(j, .3, .7))
+        for names, t0, vec in ((["clip_silencieux"], .3, (-150, 0, 0)), (SIL, 1.6, (-170, 0, 0))):
+            e = ramp(w, t0, t0 + .9)
+            for n in names:
+                off[n] = (np.array(vec, float) * (1 - e), ramp(w, t0, t0 + .3))
+        for names, t0, vec in ((["bloc"], .2, (0, 0, 110)), (["scd_carte", "scd_capteur"], 1.1, (0, 130, 0)), (["bloc_couvercle"], 1.9, (0, 150, 0)),
+                               (["embout_air"], 2.5, (-120, 0, 0)), (["pince"], 3.7, (0, 170, 0)), (["servo"], 4.5, (110, 0, 0)), (["came"], 5.2, (-110, 0, 0))):
+            e = ramp(v, t0, t0 + .8)
+            for n in names:
+                off[n] = (np.array(vec, float) * (1 - e), ramp(v, t0, t0 + .3))
         for n, (o, a) in off.items():
             if u >= 0 and a > 0:
                 s.show(s.a[n], o, a * ALPHA.get(n, 1.0))
+        if .5 < cut < CONN_D - .5:                             # the cut one takes the place of the real one
+            for n in ("reacteur_prise_h", "reacteur_fiche_h"):
+                s.a[n].VisibilityOff()
+            up = 42 * ramp(cut, .5, 1.1) * (1 - ramp(cut, 1.9, 3.0))
+            s.show(s.conn["prise"])
+            s.show(s.conn["joint_22"])
+            for n in ("fiche", "joints"):
+                s.show(s.conn[n], (0, 0, up))
         fill = ramp(u, 4.3, 6.5)
         if fill > 0:
             s.set_lime(fill, 0)
@@ -721,7 +826,21 @@ class Film:
                  (10.2, (0, 120, 110, 1800, 36, 12)), (13.4, (0, 20, 130, 1550, 30, 12)), (14.6, (40, 10, 110, 1150, 42, 22)), (16.4, (120, 10, 90, 1150, 50, 12)),
                  (19.8, (170, 10, 45, 1300, 52, 8)), (21.6, (120, 20, 110, 1150, 42, 16)), (23.6, (100, 120, 140, 1050, 74, 18)), (25.4, (70, 60, 170, 1500, 36, 16)),
                  (27.6, (220, 20, 160, 1950, 24, 12)), (d, (220, 20, 160, 1950, 14, 12)))
+        c = c + (np.array((0, 330, 375, 640, 28, 30)) - c) * ramp(j, 0, .8) * (1 - ramp(u, 8.5, 9.4))
+        c = c + (np.array((-70, 10, 110, 1000, -38, 16)) - c) * ramp(w, 0, 1.1) * (1 - ramp(w, SIL_D - 1.0, SIL_D))
+        c = c + (np.array((0, 0, 385, 700, 8, 14)) - c) * ramp(v, 0, .9) * (1 - ramp(v, 3.0, 3.8))
+        c = c + (np.array((-190, -70, 260, 620, -38, 16)) - c) * ramp(v, 3.0, 3.8) * (1 - ramp(v, AIR_D - .9, AIR_D))
         s.look(c[:3], c[3], c[4], c[5])
+        c = c + (np.array((0, 0, s.m["conn_z"] + 38, 330, 12, 9)) - c) * ramp(cut, 0, .7) * (1 - ramp(cut, CONN_D - .7, CONN_D))
+        s.look(c[:3], c[3], c[4], c[5])
+        if 0 < cut < CONN_D:
+            return [("cap", "ak", ramp(cut, 0, .3) * (1 - ramp(cut, CONN_D - .25, CONN_D)))]
+        if 0 < j < JOINT_D:
+            return [("cap", "aj", ramp(j, 0, .3) * (1 - ramp(j, JOINT_D - .25, JOINT_D)))]
+        if 0 < v < AIR_D:
+            return [("cap", k, ramp(v, a, a + .3) * (1 - ramp(v, b - .25, b))) for k, a, b in (("a8", 0, 3.3), ("a9", 3.3, AIR_D)) if a <= v < b]
+        if 0 < w < SIL_D:
+            return [("cap", "a4b", ramp(w, 0, .3) * (1 - ramp(w, SIL_D - .25, SIL_D)))]
         caps = (("a1", 0, 4.2), ("a2", 4.2, 9.4), ("a3", 9.4, 14.0), ("a4", 14.0, 16.3), ("a5", 16.3, 21.5), ("a6", 21.5, 25.5), ("a7", 25.5, d))
         return [("cap", k, ramp(u, a, a + .3) * (1 - ramp(u, b - .25, b))) for k, a, b in caps if a <= u < b]
 
@@ -738,7 +857,7 @@ class Film:
         """Bubbles along the loop. `stop`: 0..1, share of them that still move."""
         s = self.s
         seg = [s.path["cup"], np.array([[162, 34, 190], [162, 34, 120], [162, 0, 60], [162, -32, 110], [162, -32, 245]], float), s.path["link"],
-               np.array([[55, 95, 22], [35, 60, 30], [40, 62.5, 60], [40, 62.5, 180], [38, 60, 300], [0, 0, 340], [0, 0, 432]], float), s.path["back"]]
+               np.array([[55, 95, 22], [35, 60, 30], [40, 62.5, 60], [40, 62.5, 180], [38, 60, 300], [0, 0, 340], [0, 0, 504]], float), s.path["back"]]
         p = np.vstack(seg)
         L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
         n = len(s.dots)
@@ -766,7 +885,7 @@ class Film:
         c = keys(u, (0, (220, 20, 160, 1950, 14, 12)), (1.4, self.WIDE))
         self.s.look(c[:3], c[3], c[4], c[5], .31 * ramp(u, 0, 1.4))
         return [("ha", "ok", None, ramp(u, 1.2, 1.8), 0), ("cap2", "loop", ramp(u, 0, .4) * (1 - ramp(u, d - .3, d))),
-                ("tag", "skimmer", (470, 10, 290), ramp(u, 1.4, 1.9) * (1 - ramp(u, d - .4, d))), ("tag", "fresh", (-140, 250, -40), ramp(u, 1.4, 1.9) * (1 - ramp(u, d - .4, d)))]
+                ("tag", "skimmer", (470, 10, 290), ramp(u, 1.4, 1.9) * (1 - ramp(u, d - .4, d))), ("tag", "fresh", (-126, 0, 215), ramp(u, 1.4, 1.9) * (1 - ramp(u, d - .4, d)))]
 
     def do_water(self, u, d):
         s = self.s
@@ -832,16 +951,15 @@ class Film:
         self.use(front)
         s.set_lime(max(.002, 1 - empty), front)
         up = ramp(u, 7.4, 8.0) * (1 - ramp(u, 10.2, 10.9))
-        for n in ("reacteur_couvercle", "ecrous", "reacteur_prise_h"):
+        for n in ["reacteur_couvercle", "ecrous", "reacteur_prise_h"] + BLOCK:
             s.a[n].SetPosition(0, 0, 130 * up)
         s.a["reacteur_grille_haute"].SetPosition(0, 0, 75 * up)
         away = ramp(u, 7.1, 7.5) * (1 - ramp(u, 10.8, 11.3))
         s.show(s.a["reacteur_fiche_h"], (0, 0, 130 * up), 1 - away)
         if away > 0:
             s.a["reacteur_fiche_h"].GetProperty().SetOpacity(max(.01, 1 - away))
-            s.hose[2].GetProperty().SetOpacity(max(.01, 1 - away))
-        else:
-            s.hose[2].GetProperty().SetOpacity(1)
+            for k in (2, 3):
+                s.hose[k].GetProperty().SetOpacity(max(.01, 1 - away))
         if u < 7 or u > 11.4:
             self.air(FLOW_T0 + FLOW_TABLE[1][-1] + (u if u < 7 else u - 4.4))
         w, n = np.array(self.WIDE), np.array((20, 40, 215, 1450, -14, 12))
@@ -855,6 +973,35 @@ class Film:
         return [("ha", state, "n_lime", 1.0, ramp(u, 5.5, 5.9) * (1 - ramp(u, 10.9, 11.3)))] + [
             ("cap2", k, ramp(u, a, a + .3) * (1 - ramp(u, b - .25, b))) for k, a, b in caps if a <= u < b]
 
+    def turn_cam(self, opening):
+        a, (x, z, y) = self.s.a["came"], self.s.m["meta"]["cam"]
+        a.SetOrigin(x, y, z)
+        a.SetOrientation(self.s.m["meta"]["travel"] * (1 - opening) - 60, 0, 0)       # drawn at 60 degrees
+
+    def do_ph(self, u, d):
+        s = self.s
+        self.use(.04)
+        opening = float(keys(u, (1.6, 0), (4.4, .7), (6.4, .7), (8.6, 0)))
+        self.turn_cam(opening)
+        s.set_hoses(1.0, valve=opening)
+        # fresh air only, from the silencer to the outlet block
+        p = s.path["fresh"][::-1]
+        x = np.interp(u, *PH_TABLE)
+        for k, dot in enumerate(s.dots[:18]):
+            q = p[int(((k / 18 + x) % 1) * (len(p) - 1))]
+            s.show(dot, q + np.array([-.45, .85, .2]) * 8.5, 1.0 if opening > .02 else .01)
+        w, n = np.array(self.WIDE), np.array((-175, -40, 262, 760, -66, 10))
+        c = w + (n - w) * ramp(u, .1, 1.5)
+        s.look(c[:3], c[3], c[4], c[5], .31)
+        state = "v0"
+        for a, k in ((2.3, "v15"), (2.8, "v30"), (3.3, "v50"), (4.0, "v70"), (7.0, "v50"), (7.4, "v30"), (7.9, "v15"), (8.5, "v0")):
+            if u >= a:
+                state = k
+        tag = "ph0" if u < 2.3 or u >= 8.2 else "ph2" if 4.0 <= u < 7.0 else "ph1"
+        caps = (("p1", 0, 6.2), ("p2", 6.2, d))
+        return [("ha", state, None, 1.0, 0), ("tag", tag, (-215, -60, 345), ramp(u, 1.3, 1.7))] + [
+            ("cap2", k, ramp(u, a, a + .3) * (1 - ramp(u, b - .25, b))) for k, a, b in caps if a <= u < b]
+
     def do_end(self, u, d):
         self.device(0)
         self.s.show(self.s.wall)
@@ -866,6 +1013,9 @@ _u = np.linspace(0, 9.5, 400)
 _sp = np.array([1 - .86 * ramp(x, .8, 2.6) * (1 - ramp(x, 6.8, 7.6)) for x in _u])
 FLOW_TABLE = (_u, np.r_[0, np.cumsum((_sp[1:] + _sp[:-1]) / 2 * np.diff(_u))])
 FLOW_T0 = 5.5 + 12.5
+_u = np.linspace(0, 10, 400)
+_sp = np.array([.32 * float(keys(x, (1.6, 0), (4.4, .7), (6.4, .7), (8.6, 0))) for x in _u])
+PH_TABLE = (_u, np.r_[0, np.cumsum((_sp[1:] + _sp[:-1]) / 2 * np.diff(_u))])
 
 
 def compose(base, calls, ov, stage):

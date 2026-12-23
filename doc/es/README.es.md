@@ -122,6 +122,7 @@ El aire del vaso del skimmer vuelve a pasar por la cal sodada en lugar de salir 
 - **Trampa de agua** junto al reactor: el interruptor de flotador avisa y después cierra la salida; un tornillo de purga la vacía.
 - **Caja de cámara** (ESP32-S3) que estima el consumo de la cal por su color, y sensor de caudal de aire.
 - **Dos firmwares**: MQTT con página de calibración local, o ESPHome. La tarjeta Lovelace funciona con ambos.
+- **Opciones**: cámara, sensor de CO₂ SCD41 después de la cal, o ambos; un segundo SCD41 en la habitación; una válvula de pinza con servo que dosifica el aire fresco según el pH del acuario.
 
 | Tarjeta Lovelace | Página del firmware MQTT |
 |:---:|:---:|

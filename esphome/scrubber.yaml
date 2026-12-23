@@ -1,9 +1,16 @@
 # CO2 scrubber monitor for ESPHome. Copy this file next to your other devices,
 # set the Wi-Fi in secrets.yaml, then flash over USB the first time.
+#
+# Soda lime: keep camera.yaml, a CO2 file, or both. Never co2_outlet.yaml with co2_both.yaml.
 packages:
   scrubber:
     url: https://github.com/Elwinmage/reef-co2-scrubber
-    files: [esphome/packages/scrubber.yaml]
+    files:
+      - esphome/packages/scrubber.yaml
+      - esphome/packages/camera.yaml        # camera
+      # - esphome/packages/co2_outlet.yaml  # one SCD41, after the soda lime
+      # - esphome/packages/co2_both.yaml    # two SCD41 (outlet and room), with a TCA9548A
+      # - esphome/packages/valve.yaml       # fresh air valve, driven by the pH
     ref: main
     refresh: 1d
 
@@ -18,6 +25,8 @@ external_components:
 # substitutions:
 #   contact_inverted: "false"
 #   led_inverted: "true"
+#   ph_entity: sensor.my_ph_probe
+#   valve_inverted: "true"
 
 logger:
 api:

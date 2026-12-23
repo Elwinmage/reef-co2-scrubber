@@ -11,6 +11,7 @@ import sys
 
 import cadquery as cq
 
+import air_neuf as A
 import piege_eau as P
 import piege_flotteur_inox as F
 import raccords_supports as Q
@@ -22,14 +23,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 def parts():
     out = {}
-    for mod in (R, Q, P, F, S):
+    for mod in (R, Q, P, F, S, A):
         out.update(mod.build())
     return dict(sorted(out.items()))
 
 
-def assembly_items(lens="grand_angle_120", lift=0.0):
+Z_TOP = R.SEAT_Z + R.TUBE_LEN + 5 + R.LID_T    # upper face of the lid
+
+
+def assembly_items(lens="grand_angle_120", lift=0.0, turn=60.0):
     """Every part in working position: (name, shape, colour). Ports face +y, the wall is at y=-AXIS."""
-    items = list(S.placed(lens, lift))
+    items = list(S.placed(lens, lift)) + A.placed(Z_TOP, turn)
 
     def walk(node, loc, colour):
         loc = loc * node.loc
@@ -41,7 +45,7 @@ def assembly_items(lens="grand_angle_120", lift=0.0):
         for child in node.children:
             walk(child, loc, colour)
 
-    walk(Q.assembly(), cq.Location(), (.5, .5, .5))
+    walk(Q.assembly(A.B_L), cq.Location(), (.5, .5, .5))
     return items
 
 

@@ -122,6 +122,7 @@ Die Luft aus dem Abschäumertopf strömt erneut durch den Atemkalk, statt in den
 - **Wasserabscheider** neben dem Reaktor: Der Schwimmerschalter warnt und verschließt dann den Auslass; eine Ablassschraube leert ihn.
 - **Kameragehäuse** (ESP32-S3), das den Verbrauch des Atemkalks anhand der Farbe schätzt, und ein Sensor für den Luftdurchfluss.
 - **Zwei Firmwares**: MQTT mit lokaler Kalibrierseite oder ESPHome. Die Lovelace-Karte funktioniert mit beiden.
+- **Optionen**: Kamera, CO₂-Sensor SCD41 hinter dem Atemkalk oder beides; ein zweiter SCD41 im Raum; ein Servo-Quetschventil, das die Frischluft nach dem pH-Wert des Beckens dosiert.
 
 | Lovelace-Karte | Seite der MQTT-Firmware |
 |:---:|:---:|
